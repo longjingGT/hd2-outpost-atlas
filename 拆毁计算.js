@@ -178,7 +178,7 @@ function stateOf(ref,opt){
  const t=ref.spec,hp=t.usesHealth!==false&&t.hp>0?Math.ceil(t.hp*opt.hp/100):null;
  return {ref,hp,initial:hp,dead:false,shield:opt.shield?(t.shield?.hp||0):0,damage:0,best:0,count:0,blocked:0,unknown:false,nearest:Infinity,event:null}
 }
-function consume(ctx,st,b,pos,no,o,direct=false){
+function consume(ctx,st,b,pos,no,o,direct=false,phase=direct?'直击':'主爆'){
  if(st.dead)return;
  const {p,spec,body}=st.ref;
  const xyz=o.model&&body?nearest(body,pos,!o.terrain):[p.p[0],p.p[1],o.terrain?p.p[2]:pos[2]];
@@ -202,7 +202,7 @@ function consume(ctx,st,b,pos,no,o,direct=false){
  const kill=st.hp===0;
  st.dead=demo||kill;
  if(st.dead||!st.event||h.demo>st.event.demo||amount>st.event.amount){
-  st.event={no,xyz,pos,d,amount,ap:h.ap,demo:h.demo,f:h.factor,blocked,byDemo:demo,kill,direct,reason:blocked?'路径可能被遮挡':kill?'血量归零':h.reason}
+  st.event={no,phase,xyz,pos,d,amount,ap:h.ap,demo:h.demo,f:h.factor,blocked,byDemo:demo,kill,direct,reason:blocked?'路径可能被遮挡':kill?'血量归零':h.reason}
  }
 }
 function run(ctx,o,seed,limit=Infinity){
@@ -213,8 +213,17 @@ function run(ctx,o,seed,limit=Infinity){
  const z0=o.terrain?ctx.surface(o.x,o.y,o.surface):0;
  const z=o.absolute&&!o.multi?o.z:(z0??0)+(o.multi?0:o.z);
  const shots=o.multi?S.sample(b,seed,{...o,angle}):[{x:0,y:0,t:0,blast:b,explosive:true}];
- const hits=[];
+ const hits=[],queued=[];
+ function burst(blast,pos,no,phase){
+  for(const st of states)if(!st.dead)consume(ctx,st,blast,pos,no,o,false,phase)
+ }
+ function flush(until){
+  while(queued.length&&queued[0].at<=until){
+   const q=queued.shift();burst(q.blast,q.pos,q.no,'延时主爆')
+  }
+ }
  for(let i=0;i<Math.min(limit,shots.length);i++){
+  if(queued.length)flush(shots[i].t);
   const q=shots[i],a=rotate(q.x,q.y),base=[o.x+a[0],o.y+a[1],o.terrain?z:0];
   const orbital=o.multi&&b.width&&o.ship;
   // 每发先在中心高度上下各 500 米内下探。命中改变瞄点 Z，与后续斜向截获分开。
@@ -237,22 +246,29 @@ function run(ctx,o,seed,limit=Infinity){
    else consume(ctx,imp.target,direct,pos,i+1,o,true)
   }
   const blast=q.blast||b;
+  // 同一载荷的前段、延时主爆独立验证。引信期间假定触点不动，按平地样本的相对触地时序处理。
+  if(q.impactBlast)burst(q.impactBlast,pos,i+1,'撞击小爆');
+  const mainAt=q.delay?q.t+49/60:q.t;
   if(q.explosive!==false){
-   for(const st of states){
-    if(!st.dead)consume(ctx,st,blast,pos,i+1,o)
-   }
+   if(q.delay)queued.push({at:mainAt,blast,pos,no:i+1});
+   else burst(blast,pos,i+1,'主爆')
   }
   hits.push({i:i+1,pos,base:imp.plane||base,directID,t:q.t,explosive:q.explosive!==false,missing:imp.missing,
+   ...(b.vulture?{mainAt,dir,speed:q.speed,releaseSpeed:q.releaseSpeed,offset:[q.x,q.y]}:{}),
    ...(orbital?{aim:base,dir,flight:imp.flight,speed:imp.speed,noSurface}:{}),...(b.advance?{advance:q.centerY}:{})})
  }
+ // 截取前 N 枚时也等到这 N 枚的引信全部到期。
+ if(queued.length)flush(Infinity);
  return {hits,states,z,z0,total:shots.length,dead:states.reduce((n,x)=>n+Number(x.dead),0)}
 }
 // 每个样本从同样的初始血量开始，同一轮中各弹顺序累积。面积图按每轮至少覆盖一次计。
+function category(ref){return ref.p.category==='producer'?'producer':ref.p.kind}
+function included(ref,o){return o.kinds?o.kinds.includes(category(ref)):true}
 function stats(ctx,o,n){
  const w=170,h=135,mask=new Uint16Array(w*h),heat=new Uint16Array(w*h);
  const [cx,cy,ppm]=ctx.row.vp,scale=w*ppm/1776;
  const counts=ctx.targets.map(()=>0),doubt=ctx.targets.map(()=>0);
- const include=ctx.targets.map(r=>!o.producers||r.p.category==='producer');
+ const include=ctx.targets.map(r=>included(r,o));
  const eligible=include.filter(Boolean).length;
  const a={w,h,heat,counts,doubt,rounds:0,n,any:0,all:0,total:0,miss:0,shots:0};
  a.add=()=>{
@@ -288,5 +304,5 @@ function reach(b,st){
  }
  return {force:boundary('byDemo'),health:boundary('byDamage')}
 }
-window.HD2Simulation={prepare,load,run,stats,nearest,intersect,reach};
+window.HD2Simulation={prepare,load,run,stats,nearest,intersect,reach,category,included};
 })();

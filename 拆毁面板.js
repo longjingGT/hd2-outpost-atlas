@@ -13,18 +13,36 @@ let enabled=false,ctx=null,token=0,timer=0,clock=0,drag=null,press=null,choice=-
 let single=B.presets[0],salvo=S.presets[0],custom={...single,id:'user',name:'自定义爆炸'};
 const o={x:0,y:0,z:0,absolute:false,surface:'floor',hp:100,terrain:true,obstacles:true,model:true,shield:false,direct:true,heading:0,seed:42,rounds:128,multi:false,dt:1/60,...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0};
 const selected=()=>o.multi?S.configure(salvo,o):single;
-const plan=()=>({...o,blast:selected()});
+function plan(){
+ const blast=selected(),a=o.heading*Math.PI/180;
+ const shift=blast.vulture&&o.midStrip?80:0;
+ return {...o,blast,x:o.x-shift*Math.sin(a),y:o.y-shift*Math.cos(a)}
+}
 const preset=(name,id,yes)=>'<button type="button" data-act="'+id+'" aria-pressed="'+yes+'">'+name+'</button>';
 const check=(k,t,disabled=false)=>'<label class="ds-check"><input type="checkbox" data-key="'+k+'" '+(o[k]?'checked ':'')+(disabled?'disabled':'')+'>'+t+'</label>';
 const number=(k,t,n,min,max,step=1,attrs='')=>'<label class="ds-field"><span>'+t+'</span><input aria-label="'+t+'" type="number" data-num="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+n+'" '+attrs+'></label>';
 const icon='<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><g stroke="currentColor" stroke-width="2" fill="none"><circle cx="14" cy="14" r="9"/><path d="M14 0v9m0 10v9M0 14h9m10 0h9"/></g><circle cx="14" cy="14" r="2"/></svg>';
 $('simStart').innerHTML=icon+' 拆毁模拟';
 toggle.innerHTML=icon+' 拆毁模拟';
+function angleKey(){return ['120','380'].includes(salvo.id)?'patternDeg':'heading'}
+const handle=window.HD2Heading(port,{refresh:syncHandle,set(value){
+ if(!enabled||!ctx||!o.multi)return;
+ const k=angleKey();o[k]=value;
+ if(k==='heading'){$('dsAngle').value=value;$('dsDegrees').textContent=value+'°'}
+ else{$('dsRotation').value=value;dock.querySelector('[data-num=patternDeg]').value=value}
+ calculate()
+}});
+function syncHandle(){
+ if(!enabled||!ctx||!o.multi||!last){handle.hide();return}
+ const [cx,cy,ppm]=current.vp,k=angleKey();
+ handle.update(box.x+(888+(o.x-cx)*ppm)*box.s,box.y+(704-(o.y-cy)*ppm)*box.s,o[k],
+  k==='patternDeg'?'弹幕旋转':salvo.advance?'游走方向':'投掷方向')
+}
 function cancel(){
  clearTimeout(timer);timer=0;clock++;summary=null;texture=''
 }
 function stop(){
- enabled=false;token++;cancel();press=null;drag=null;ctx=null;last=null;
+ enabled=false;token++;handle.hide();cancel();press=null;drag=null;ctx=null;last=null;
  viewer.classList.remove('sim-on');map.hidden=dock.hidden=bar.hidden=true;
  toggle.setAttribute('aria-pressed','false');toggle.innerHTML=icon+' 拆毁模拟';map.innerHTML='';
  if(current&&viewer.open){fit();updateTools()}
@@ -37,7 +55,7 @@ function open(){
 }
 async function change(){
  if(!enabled||!current)return;
- const row=current,seq=++token;cancel();ctx=null;last=null;map.innerHTML='';$('dsOddsLegend').hidden=true;choice=-1;stepAt=Infinity;drag=press=null;view='sample';
+ const row=current,seq=++token;handle.hide();cancel();ctx=null;last=null;map.innerHTML='';$('dsOddsLegend').hidden=true;choice=-1;stepAt=Infinity;drag=press=null;view='sample';
  dock.innerHTML='<div class="ds-tip">正在读取本页高程与设施…</div>';
  bar.innerHTML='';fit();
  let data=null;
@@ -45,14 +63,39 @@ async function change(){
  if(!enabled||seq!==token)return;
  ctx=E.prepare(row,data);
  const [x,y]=row.vp;
- if(!ctx.targets.some(t=>t.p.category==='producer'))o.producers=false;
+ o.kinds=['producer'];o.scopeOpen=false;
  const point=ctx.targets.filter(t=>t.p.category==='producer').sort((a,b)=>Math.hypot(a.p.p[0]-x,a.p.p[1]-y)-Math.hypot(b.p.p[0]-x,b.p.p[1]-y))[0];
  const pos=sel?.p||point?.p.p||row.vp;
  o.x=pos[0];o.y=pos[1];o.z=0;o.absolute=false;
  if(!ctx.valid)o.terrain=false;
  ui();fit();calculate();dock.scrollTop=0
 }
+function stripInfo(){
+ const b=selected(),v=$('dsVultureStrip');
+ if(!b.vulture||!v)return;
+ // 固定比例的平地投射条，纵轴 +Y 沿投掷方向，保留位于图页范围外的触点。
+ const x=n=>12+n*1.75,y=n=>31+n*1.08;
+ const points=last.hits.map((pt,i)=>{
+  const [right,along]=pt.offset;
+  return '<circle cx="'+x(along)+'" cy="'+y(right)+'" r="'+(i===last.hits.length-1?3.8:2.6)+'" fill="'+(i===last.hits.length-1?hot:'#a0eae2')+'" stroke="#111d22"><title>第 '+(i+1)+' 枚 · 向前 '+fmt(along)+' m · 向右 '+fmt(right)+' m</title></circle>'
+ });
+ v.innerHTML='<path d="M12 31H320l-6 -4m6 4l-6 4" fill="none" stroke="#899a9e"/>'+
+  [0,40,80,120,160].map(n=>'<path d="M'+x(n)+' 5V54" stroke="#5a6972" stroke-dasharray="3 4"/><text x="'+x(n)+'" y="65" text-anchor="middle" fill="#c8d5d5" font-size="10">'+n+'</text>').join('')+
+  '<path d="M7 31l5 -5 5 5 -5 5Z" fill="'+hot+'"/>'+points.join('')+
+  '<text x="314" y="65" fill="#c8d5d5" font-size="10">m</text>';
+ const offMap=last.hits.filter(t=>Math.abs((t.pos[0]-current.vp[0])*current.vp[2])>888||Math.abs((t.pos[1]-current.vp[1])*current.vp[2])>704).length;
+ $('dsOffMap').textContent=offMap?'图外 '+offMap+' 枚':'本次触点均在图内'
+}
+function vulturePanel(p){
+ return '<div class="ds-vulture"><div><strong>预留配置 · '+p.count+' 枚</strong>　'+(p.delay?'撞击小爆 + 约 0.8 秒后巨型主爆':'撞击时触发普通爆炸')+'</div>'+
+ (p.delay?'<div>小爆 1 / 3 m，伤害 100，AP 3，拆 40。上方为主爆。</div>':'')+
+ '<div class="ds-tabs small">'+preset('准星放信标','signal',!o.midStrip)+preset('准星对准弹带','midStrip',o.midStrip)+'</div>'+
+ '<div class="ds-line"><span>平地触点 · 从信标向前</span><span id="dsOffMap"></span></div>'+
+ '<svg id="dsVultureStrip" viewBox="0 0 328 70" role="img" aria-label="沿投掷方向的平地触点分布，单位米"></svg>'+
+ (o.midStrip?'<div>信标在准星后方 80 米。拖动箭头时，信标绕准星转动。</div>':'')+'</div>'
+}
 function upgrades(p){
+ if(p.vulture)return vulturePanel(p);
  const mods=p.upgrades,all=mods.every(k=>o[k]),none=mods.every(k=>!o[k]);
  if(!mods.length)return '<div class="ds-caption">舰船升级可增加重装前使用次数，单次扫射弹序不变。</div>';
  const details=mods.map(k=>check(k,S.optionsByKey[k])).join('');
@@ -133,6 +176,25 @@ function fleetMarks(xy,x0,y0,w,h,labels,dots,path,circle,caption){
   }
  }
 }
+function scopeOptions(){
+ if(!ctx.targets.length)return '';
+ const types=new Map([['producer',{label:'出兵建筑',n:0}]]);
+ for(const r of ctx.targets){
+  const k=E.category(r);
+  if(!types.has(k))types.set(k,{label:r.spec.name,n:0});
+  types.get(k).n++
+ }
+ const names=[...types].filter(([k,t])=>o.kinds.includes(k)&&t.n).map(([,t])=>t.label);
+ const label=!names.length?'未选中目标':names.length===1?names[0]:names.length===types.size?'全部类别':names.length+' 类已选';
+ return '<details id="dsScope" '+(o.scopeOpen?'open':'')+'><summary>统计类别 <b>'+label+'</b></summary>'+
+ '<div class="ds-types">'+[...types].map(([k,t])=>'<label class="ds-check"><input type="checkbox" data-kind="'+k+'" '+(o.kinds.includes(k)&&t.n?'checked ':'')+(t.n?'':'disabled')+'>'+t.label+' <span>'+t.n+'</span></label>').join('')+'</div>'+
+ '<div class="ds-line"><button data-act="producers" class="ds-link">仅出兵建筑</button><button data-act="allKinds" class="ds-link">全选</button></div></details>'
+}
+function selectScope(kinds){
+ choice=-1;o.kinds=kinds;o.scopeOpen=true;
+ const panel=$('dsScope');if(panel)panel.outerHTML=scopeOptions();
+ calculate()
+}
 function ui(){
  const p=selected(),multi=o.multi,customized=p.id==='user',random=multi&&!p.fixed;
  const list=multi?S.presets:[...B.presets,custom],isVertical=['380','120'].includes(p.id);
@@ -153,8 +215,8 @@ function ui(){
  '<div class="ds-line"><select id="dsPreset" aria-label="爆炸或战备预设">'+list.map(b=>'<option value="'+b.id+'" '+(b.id===p.id?'selected':'')+'>'+b.name+'</option>').join('')+'</select>'+
  (multi||customized?'':'<button data-act="copy" class="ds-alt">自定义</button>')+'</div>'+
  (customized?customBox:'<div class="ds-params">'+[['内 / 外圈',Number(p.inner.toFixed(3))+' / '+Number(p.outer.toFixed(3))+' m'],['拆毁',p.demo],['穿甲',p.ap],['伤害',p.damage]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>')+
- options+'<div class="ds-wrap ds-short">'+check('terrain','Z 轴',!ctx.valid)+check('obstacles','静态遮挡',!active3)+check('model','模型测距',!ctx.valid)+(ctx.targets.some(t=>t.p.category==='producer')&&ctx.targets.some(t=>t.p.category==='gun')?check('producers','只统计生产设施'):'')+'</div>'+
- '<details class="ds-more" '+(o.more?'open':'')+'><summary>位置与判定设置</summary><div class="ds-grid">'+number('x','X / m',val(o.x),-2000,2000,.1)+number('y','Y / m',val(o.y),-2000,2000,.1)+
+ options+'<div class="ds-wrap ds-short">'+check('terrain','Z 轴',!ctx.valid)+check('obstacles','静态遮挡',!active3)+check('model','模型测距',!ctx.valid)+'</div>'+
+ '<details class="ds-more" '+(o.more?'open':'')+'><summary>位置与判定设置</summary><div class="ds-grid">'+number('x',p.vulture&&o.midStrip?'准星 X':'X / m',val(o.x),-2000,2000,.1)+number('y',p.vulture&&o.midStrip?'准星 Y':'Y / m',val(o.y),-2000,2000,.1)+
  (multi?'':number('z',o.absolute?'绝对 Z / m':'离地高度 m',val(o.z),-250,500,.1,active3?'':'disabled'))+number('hp','初始血量 %',o.hp,1,100)+'</div>'+
  '<div class="ds-wrap">'+(!multi?check('absolute','指定绝对 Z',!active3):check('direct','来弹直击估算',!o.model||!active3))+
  (multi&&ctx.targets.some(t=>t.spec.shield)?check('shield','舰盾拦截假设',!active3||!o.direct||!o.model):'')+'</div>'+
@@ -162,7 +224,7 @@ function ui(){
  (multi&&p.width?'<div class="ds-line"><span>调度步长</span><select id="dsDt" aria-label="调度步长">'+[30,60,100,120].map(v=>'<option value="'+v+'" '+(Math.round(1/o.dt)===v?'selected':'')+'>1 / '+v+' 秒</option>').join('')+'</select></div>':'')+
  '<p>高度采用局部米制坐标。模型测距取近似外壳最近处，关闭后按图钉。初始血量只影响血量判定。</p></details>'+
  '<div id="dsWarning" role="status"></div></div>'+
- '<div id="dsOutcome" aria-live="polite"></div><div id="dsFocus"></div><details id="dsShots" hidden><summary>逐发落点与接触</summary><div id="dsReport"></div></details><div id="dsList"></div>'+
+ '<div id="dsOutcome" aria-live="polite"></div>'+scopeOptions()+'<div id="dsFocus"></div><details id="dsShots" hidden><summary>逐发落点与接触</summary><div id="dsReport"></div></details><div id="dsList"></div>'+
  '<div class="ds-tip">'+(multi?p.note:'仅计算主爆一次。'+(p.huge?'巨型爆炸按 1 − t² 衰减。':'普通爆炸按 1 − √t 衰减。')+'拆毁逐笔比较，伤害按穿甲和耐久结算。')+
  '<br>设施结论为条件估算。'+(multi?'同轮累计扣血，跨轮重置。':'')+'<a href="'+guideLink('模拟说明.md')+'" target="_blank" rel="noopener">查看计算依据 ↗</a></div>';
  dock.querySelector('.ds-more').ontoggle=e=>{if(e.target.isConnected)o.more=e.target.open};
@@ -181,18 +243,19 @@ function calculate(){
  last=E.run(ctx,settings,o.seed,stepAt);
  if(o.multi){
   if(b.width)updateBridge();
+  if(b.vulture)stripInfo();
   $('dsStep').max=last.total;$('dsStep').value=last.hits.length;
   $('dsTime').textContent='第 '+last.hits.length+' / '+last.total+' 发'
  }
  const miss=last.hits.filter(v=>v.missing||v.noSurface).length;
- $('dsPosition').textContent=(o.multi?'信标':'爆心')+'   X '+fmt(o.x)+'   Y '+fmt(o.y)+(o.terrain?'   Z '+fmt(last.z):'   平面')+' m';
+ $('dsPosition').textContent=(o.multi?'信标':'爆心')+'   X '+fmt(settings.x)+'   Y '+fmt(settings.y)+(o.terrain?'   Z '+fmt(last.z):'   平面')+' m';
  const warn=[];
  $('dsShots').hidden=!o.multi;
  if(o.multi){
-  const hasFlight=!!(b.width&&o.ship),rowClass=hasFlight?' class="ds-orbrow"':'';
-  $('dsReport').innerHTML='<div'+rowClass+'><span>序</span><span>'+(b.width?'发射':'触地')+' s</span>'+(hasFlight?'<span>飞行 s</span>':'')+'<span>X</span><span>Y</span><span>Z</span><span>直击</span></div>'+
-   last.hits.map(pt=>'<button'+rowClass+' data-act="limit" data-index="'+pt.i+'"><span>'+pt.i+(pt.explosive?'•':'')+'</span><span>'+fmt(pt.t,2)+'</span>'+(hasFlight?'<span>'+fmt(pt.flight,2)+'</span>':'')+pt.pos.map(v=>'<span>'+fmt(v)+'</span>').join('')+'<span>'+(pt.directID||'—')+'</span></button>').join('')+
-   '<p>相对首发，坐标单位为米。圆点表示带主爆。点行截取到该发，点整轮恢复。'+(hasFlight?'飞行时间从炮口起算，不含呼叫与换位等待。':'')+'</p>'
+  const hasFlight=!!(b.width&&o.ship),delayed=!!b.delay,rowClass=hasFlight||delayed?' class="ds-orbrow"':'';
+  $('dsReport').innerHTML='<div'+rowClass+'><span>序</span><span>'+(b.width?'发射':'触地')+' s</span>'+(hasFlight?'<span>飞行 s</span>':delayed?'<span>主爆 s</span>':'')+'<span>X</span><span>Y</span><span>Z</span><span>直击</span></div>'+
+   last.hits.map(pt=>'<button'+rowClass+' data-act="limit" data-index="'+pt.i+'"><span>'+pt.i+(pt.explosive?'•':'')+'</span><span>'+fmt(pt.t,2)+'</span>'+(hasFlight?'<span>'+fmt(pt.flight,2)+'</span>':delayed?'<span>'+fmt(pt.mainAt,2)+'</span>':'')+pt.pos.map(v=>'<span>'+fmt(v)+'</span>').join('')+'<span>'+(pt.directID||'—')+'</span></button>').join('')+
+   '<p>相对首发，坐标单位为米。圆点表示带主爆。点行截取到该发，点整轮恢复。'+(hasFlight?'飞行时间从炮口起算，不含呼叫与换位等待。':delayed?'主爆按每秒 60 步、第 49 步到期估计。截取到第 N 枚时，包含前 N 枚的延时主爆。':'')+'</p>'
  }
  if(!ctx.valid)warn.push('地形读取失败，本页仅作平面点位对照。');
  else if(o.terrain&&(miss||last.z0===null&&!o.absolute))warn.push('图外或缺少高程，按参考平面估算。');
@@ -286,17 +349,17 @@ function hullPath(ref,geo){
 }
 function show(){
  const a=summary,done=a&&a.n===a.rounds;
- const filtered=last.states.filter(t=>!o.producers||t.ref.p.category==='producer');
- const caution=done&&a.doubt.some((v,i)=>v&&(!o.producers||ctx.targets[i].p.category==='producer'));
- const ratios=a?(done?'<div class="ds-avg"><span>至少一处 <b>'+pct(a.any,a.n)+'</b></span><span>全部 <b>'+pct(a.all,a.n)+'</b></span><span>平均 <b>'+fmt(a.total/a.n,2)+'</b></span></div>':'<small>正在复算 '+a.n+' 轮…</small>'):'';
- $('dsOutcome').innerHTML='<div class="ds-line"><b>'+(o.producers?'生产设施':'预计拆毁')+'　<em>'+filtered.filter(x=>x.dead).length+'</em> / '+filtered.length+'</b><small>'+(a?(salvo.estimated?'条件抽样':'整轮抽样')+' · '+a.n+' 轮':o.multi?'固定序列 · '+last.total+' 发':'单次主爆')+'</small></div>'+ratios+
+ const filtered=last.states.filter(t=>E.included(t.ref,o));
+ const caution=done&&a.doubt.some((v,i)=>v&&E.included(ctx.targets[i],o));
+ const ratios=a&&filtered.length?(done?'<div class="ds-avg"><span>至少一处 <b>'+pct(a.any,a.n)+'</b></span><span>全部 <b>'+pct(a.all,a.n)+'</b></span><span>平均 <b>'+fmt(a.total/a.n,2)+'</b></span></div>':'<small>正在复算 '+a.n+' 轮…</small>'):'';
+ $('dsOutcome').innerHTML='<div class="ds-line"><b>预计拆毁　<em>'+filtered.filter(x=>x.dead).length+'</em> / '+filtered.length+'</b><small>'+(a?(salvo.estimated?'条件抽样':'整轮抽样')+' · '+a.n+' 轮':o.multi?'固定序列 · '+last.total+' 发':'单次主爆')+'</small></div>'+ratios+
   (caution?'<small>部分目标的拆毁门槛待定，统计给出已知条件下的下限。</small>':'')+
   (done&&a.miss?'<small>图外或缺少高程的落点占 '+pct(a.miss,a.shots)+'，沿用参考平面。</small>':'');
  rim=null;
- if(!last.states.length){
-  $('dsFocus').innerHTML='';$('dsList').innerHTML='<div class="ds-tip">这张图没有已识别的编号设施，可以查看投射范围与地形。</div>';return
+ if(!filtered.length){
+  $('dsFocus').innerHTML='';$('dsList').innerHTML='<div class="ds-tip">'+(!last.states.length?'这张图没有已识别的编号设施，可以查看投射范围与地形。':ctx.targets.some(t=>t.p.category==='producer')?'请展开「统计类别」选择目标。':'本图没有出兵建筑，展开「统计类别」可选其他设施。')+'</div>';return
  }
- const order=last.states.map((v,i)=>i).filter(i=>!o.producers||last.states[i].ref.p.category==='producer').sort((i,j)=>Number(last.states[j].dead)-Number(last.states[i].dead)||last.states[i].nearest-last.states[j].nearest);
+ const order=last.states.map((v,i)=>i).filter(i=>E.included(last.states[i].ref,o)).sort((i,j)=>Number(last.states[j].dead)-Number(last.states[i].dead)||last.states[i].nearest-last.states[j].nearest);
  const idx=order.includes(choice)?choice:order[0],st=last.states[idx],t=st.ref.spec,v=st.event;
  let range='';
  if(!o.multi){
@@ -313,7 +376,7 @@ function show(){
  let hp=st.hp===null?'无主体血量':('HP '+st.hp+' / '+st.initial+'　甲 '+(t.armor??'？')+'　耐久 '+pct(t.durability,1));
  $('dsFocus').innerHTML='<div><strong>'+st.ref.p.tag+'　'+t.name+'</strong><button data-act="snap" data-index="'+idx+'" class="ds-link">移至此处</button></div>'+
  '<span>'+hp+'　拆毁门槛 '+(t.threshold??(t.usesDemo===false?'无':'待核'))+'</span>'+
- (v?'<div class="ds-metric">'+(o.multi?'第 '+v.no+' 发 · ':'')+(v.direct?'直击':fmt(v.d,2)+' m　强度 '+pct(v.f,1))+'　拆 '+v.demo+'　AP '+v.ap+'　'+(st.hp===null?'只判拆毁':'累计伤害 '+st.damage)+'</div>':'<div>最近 '+fmt(st.nearest,2)+' m · 没有有效接触</div>')+
+ (v?'<div class="ds-metric">'+(o.multi?'第 '+v.no+' 发 · ':'')+(v.direct?'直击':(selected().delay?v.phase+' ':'')+fmt(v.d,2)+' m　强度 '+pct(v.f,1))+'　拆 '+v.demo+'　AP '+v.ap+'　'+(st.hp===null?'只判拆毁':'累计伤害 '+st.damage)+'</div>':'<div>最近 '+fmt(st.nearest,2)+' m · 没有有效接触</div>')+
  range+(st.blocked?'<div>静态遮挡可能拒绝 '+st.blocked+' 笔伤害</div>':'')+
  (st.ref.p.kind==='ship'?'<div>舰体爆炸倍率 2.5，外罩独立 2500 HP。</div>':'')+
  (t.candidateThresholds?'<div>拆毁候选值 '+t.candidateThresholds.join(' / ')+'，此处只确认血量判定。</div>':'')+
@@ -335,10 +398,15 @@ function draw(){
  const caption=(x,y,text,col,size=12)=>'<text x="'+x+'" y="'+y+'" fill="'+col+'" font-size="'+size+'" text-anchor="middle">'+text+'</text>';
  const rings=[],labels=[],dots=[];
  const ready=summary&&summary.rounds===summary.n;
- $('dsOddsLegend').hidden=!ready||!last.states.length;
+ $('dsOddsLegend').hidden=!ready||!last.states.some(st=>E.included(st.ref,o));
  if(heat)rings.push('<image href="'+texture+'" width="'+W+'" height="'+H+'" preserveAspectRatio="none"/>');
  if(multi){
   const ang=o.heading*Math.PI/180,dx=Math.sin(ang),dy=-Math.cos(ang);
+  if(b.vulture){
+   const back=o.midStrip?80*m:0,ax=x0-back*dx,ay=y0-back*dy;
+   rings.push(path('M'+ax+' '+ay+'l'+(dx*170*m)+' '+(dy*170*m),'#ffe987',1.35,'5 4'));
+   if(o.midStrip)dots.push(circle(ax,ay,6,hot,'#14191b',2),caption(ax,ay-10,'信标',hot))
+  }
   if(b.width){
    const r=b.spread*m;
    const boxAt=(x,y)=>'<rect transform="rotate('+o.patternDeg+' '+x+' '+y+')" x="'+(x-r)+'" y="'+(y-r)+'" width="'+(2*r)+'" height="'+(2*r)+'" fill="none" stroke="#f3ead992" stroke-dasharray="5 6"/>';
@@ -351,10 +419,7 @@ function draw(){
     rings.push(path('M'+x0+' '+y0+'l'+dx*n+' '+dy*n,'#ece3c7',1.5,'5 4'))
    }
   }
-  if(!['380','120'].includes(b.id)){
-   const ax=x0+dx*52,ay=y0+dy*52;
-   dots.push('<g transform="translate('+ax+' '+ay+') rotate('+o.heading+')">'+path('M0 40V0M-6 9L0 0 6 9','#fff0a1',2)+'</g>')
-  }
+  syncHandle()
  }
  for(const pt of last.hits){
   const [x,y]=xy(...pt.pos),outer=b.outer*m,inner=b.inner*m;
@@ -362,6 +427,7 @@ function draw(){
    const strafe=b.estimated,alpha=multi?(strafe?.029:.075):.135;
    if(outer>inner)rings.push(circle(x,y,outer,multi?'#ffd68e95':'#ffd68f','rgba(255,164,78,'+alpha+')',multi?1:1.6,'5 4'));
    rings.push(circle(x,y,Math.max(.01,inner),multi?'#ffd080a0':'#ffe26c','rgba(252,206,75,'+(multi?.13:.18)+')',multi?1:1.8));
+   if(b.impactBlast)rings.push(circle(x,y,b.impactBlast.outer*m,'#fb9d84','#f37e582a',1.2));
    if(!multi){
     for(const [r,t]of [[outer,b.outer],[inner,b.inner]]){
      if(r<18||r===inner&&outer>inner&&outer-inner<24)continue;
@@ -370,16 +436,22 @@ function draw(){
    }
   }
   if(multi&&!heat){
-   if(!b.estimated)dots.push(circle(x,y,8,'#f7d29c','#171d20eb')+caption(x,y+3.5,pt.i,'#fff2d7',10));
+   if(b.id==='vulture200'&&pt.i!==1&&pt.i%5!==0&&pt.i!==last.hits.length)dots.push(circle(x,y,3,'#201c13','#ffdc91'));
+   else if(!b.estimated)dots.push(circle(x,y,8,'#f7d29c','#171d20eb')+caption(x,y+3.5,pt.i,'#fff2d7',10));
    else dots.push(circle(x,y,pt.explosive?3:1.6,'#211b18',pt.explosive?'#ffdb92':'#e8e3de'))
   }
  }
  if(!multi&&rim!==null&&rim>0)rings.push(circle(x0,y0,rim*m,'#73f5dc','none',2,'3 4'));
  const geo=maps3[ctx.row.code]||[];
+ if(!multi)handle.hide();
  const occupied=[{x:x0,y:y0,r:21}];
+ if(multi){
+  const rect=$('dsArrow').getBoundingClientRect(),anchor=port.getBoundingClientRect();
+  if(rect.width)occupied.push({x:rect.left+22-anchor.left-box.x,y:rect.top+22-anchor.top-box.y,r:19})
+ }
  last.states.forEach((st,i)=>{
   const p=st.ref.p,[x,y]=xy(...p.p),a=summary,ratio=ready?a.counts[i]/a.rounds:0;
-  if(o.producers&&p.category!=='producer')return;
+  if(!E.included(st.ref,o))return;
   const cl=ready?oddsColor(ratio):color(st);
   const shape=geo.find(q=>q.slot===p.slot);
   const outline=o.model?hullPath(st.ref,shape):'';
@@ -412,7 +484,7 @@ function draw(){
  });
  const cross='<g transform="translate('+x0+' '+y0+')">'+circle(0,0,12,'#181b1c','#171b20ae',4)+circle(0,0,12,'#fff8c1','none',1.6)+path('M-18 0H-7 M7 0H18 M0 -18V-7 M0 7V18','#161716',4)+path('M-18 0H-7 M7 0H18 M0 -18V-7 M0 7V18','#fff8c1',2)+circle(0,0,3,'#211909',hot)+'</g>';
  map.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="100%" height="100%">'+rings.join('')+dots.join('')+labels.join('')+cross+'</svg>';
- $('dsHint').innerHTML=heat?'<span class="ds-grad"></span> 地面覆盖 0–100%　·　标签为拆毁率':(multi?'点击放置信标':'点击放置爆心')+'　·　拖动准星　<b>'+(ready?'✓ 本轮拆毁':'■ 预计拆毁')+'</b>'
+ $('dsHint').innerHTML=heat?'<span class="ds-grad"></span> 地面覆盖 0–100%　·　标签为拆毁率':(multi?'拖动黄箭头调方向':'点击放置爆心')+'　·　拖动准星　<b>'+(ready?'✓ 本轮拆毁':'■ 预计拆毁')+'</b>'
 }
 function move(x,y){
  const [cx,cy,ppm]=current.vp;
@@ -428,7 +500,8 @@ function at(e){
 }
 port.insertAdjacentHTML('beforeend','<div id="dsHint"></div><div id="dsOddsLegend" hidden>设施拆毁率 '+[0,.25,.5,.75,1].map(v=>'<span><i style="background:'+oddsColor(v)+'"></i>'+v*100+'%</span>').join('')+'</div>');
 port.addEventListener('pointerdown',e=>{
- if(!enabled||!ctx||e.target.closest('#zoom')||e.button!==0)return;
+ if(!enabled||!ctx||e.target.closest('#zoom,#dsArrow')||e.button!==0)return;
+ if(handle.busy()){e.stopImmediatePropagation();return}
  if(!e.isPrimary){press=null;return}
  const [x,y,inside]=at(e);if(!inside)return;
  if(Math.hypot(x-o.x,y-o.y)*current.vp[2]*box.s<23){
@@ -451,12 +524,15 @@ window.addEventListener('pointercancel',()=>{press=drag=null});
 function action(e){
  const btn=e.target.closest('[data-act]');if(!ctx||!btn)return;
  const a=btn.dataset.act,i=+btn.dataset.index;
+ if(a==='producers'){selectScope(['producer']);return}
+ if(a==='allKinds'){selectScope([...new Set(ctx.targets.map(E.category))]);return}
  if(a==='limit'){stepAt=i;view='sample';bar.querySelectorAll('[data-act]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.act==='sample')));calculate();return}
  if(a==='focus'){
   choice=choice===i?-1:i;show();draw();return
  }
  if(a==='snap'){choice=i;const p=ctx.targets[i].p.p;move(p[0],p[1]);return}
  if(a==='center'){move(current.vp[0],current.vp[1]);return}
+ if(a==='midStrip'||a==='signal')o.midStrip=a==='midStrip';
  if(a==='full'||a==='stock')Object.assign(o,S.settings(a==='full'));
  if(a==='mods'){o.mods=!o.mods;uiAgain();return}
  if(a==='locate'){o.bridgeOpen=!o.bridgeOpen;uiAgain();return}
@@ -469,7 +545,7 @@ function action(e){
  }
  if(a==='reset'){
   choice=-1;view='sample';
-  Object.assign(o,{producers:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:false,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
+  Object.assign(o,{midStrip:false,kinds:['producer'],scopeOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:false,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
  }
  if(a==='copy'){custom={...single,id:'user',name:'自定义爆炸'};o.sync=custom.damage===custom.durable;single=custom}
  if(a==='single'||a==='salvo'){o.multi=a==='salvo';view='sample'}
@@ -480,6 +556,7 @@ function action(e){
  stepAt=Infinity;uiAgain()
 }
 dock.onclick=bar.onclick=action;
+dock.addEventListener('toggle',e=>{if(e.target.id==='dsScope'&&e.target.isConnected)o.scopeOpen=e.target.open},true);
 dock.oninput=e=>{
  const el=e.target,k=el.dataset.num;
  if(k){
@@ -511,6 +588,10 @@ dock.oninput=e=>{
 };
 dock.onchange=e=>{
  const el=e.target,k=el.dataset.key,n=el.dataset.num;
+ if(el.dataset.kind){
+  const keys=[...dock.querySelectorAll('#dsScope input:checked')].map(t=>t.dataset.kind);
+  selectScope(keys);dock.querySelector('#dsScope [data-kind="'+el.dataset.kind+'"]')?.focus({preventScroll:true});return
+ }
  if(n){el.value=val(['inner','outer','damage','durable','ap','demo'].includes(n)?custom[n]:o[n]);return}
  if(el.id==='dsPreset'){
   if(o.multi)salvo=S.presets.find(q=>q.id===el.value);
@@ -521,7 +602,7 @@ dock.onchange=e=>{
  else if(el.id==='dsDt')o.dt=1/+el.value;
  else if(k){
   o[k]=el.checked;
-  if(k==='producers')choice=-1;
+
   if(k==='sync'&&o.sync)custom.durable=custom.damage;
   if(k==='absolute')o.z=val(o.absolute?last?.z??0:(last?.z??0)-(last?.z0??0));
   if(k==='extraBomb'||k==='extraSalvo')stepAt=Infinity
@@ -533,7 +614,7 @@ $('simStart').onclick=()=>{
  const row=matches.find(r=>r.points.some(p=>p.category==='producer'))||matches[0]||rows.find(r=>r.code==='L02');
  openMap(row.code);open()
 };
-window.OutpostDemo={change,close:stop,redraw(){if(enabled&&renderedScale!==box.s)draw()}};
+window.OutpostDemo={change,close:stop,redraw(){if(enabled&&renderedScale!==box.s)draw();else syncHandle()}};
 const query=new URLSearchParams(location.search);
 if(viewer.open&&query.get('sim')==='1'){
  const requested=S.presets.find(q=>q.id===query.get('strike'));

@@ -25,6 +25,7 @@
       note: "中心沿设定方向每秒推进 3 米。散布半宽 25 米，满升级时仍为 25 米。"}
   ];
   const optionsByKey = {extraBomb: "额外一枚", extraSalvo: "额外一轮", tightSpread: "散布 ×0.85", bigger: "双圈 ×1.1", shrapnel: "内圈 ×1.5"};
+  if (window.HD2Vulture) presets.push(...window.HD2Vulture.presets);
   const byId = new Map(presets.map(p => [p.id, p]));
   // 原版表是基值。只对当前弹种允许的升级逐项计算，重复切换不叠乘。
   function settings(full = true) {
@@ -164,6 +165,7 @@
   function sample(preset, seed = 1, options = {}) {
     const p = configure(preset, options);
     if (!p) return [];
+    if (p.vulture) return window.HD2Vulture.sample(p, seed, options);
     if (p.id === "eagle") return airstrike(p, options);
     const rand = generator(seed);
     return p.id === "strafe" ? strafe(p, rand) : barrage(p, rand, options);

@@ -2,7 +2,7 @@
 
 [打开拆毁模拟](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1#L02) · [体验轨道弹幕与舰位](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=380#L02) · [计算方法与限制](模拟说明.md)
 
-打开任意图页，选择「拆毁模拟」即可设置爆心或信标。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
+试用[秃鹫 200KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture200#L02) 和 [秃鹫 500KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture500#L02) 两项预留配置。拖动黄箭头即可调整方向。「预计拆毁」默认只统计出兵建筑，可展开选择其他类别。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
 
 《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、5,282 个标记**。数据对应 PC 8.0.1 / Build 27243501。
 
