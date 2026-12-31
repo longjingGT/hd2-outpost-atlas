@@ -58,29 +58,16 @@
       direct: p.direct, dir, speed, speedFactor: 0.25 + 0.75 * r * r};
   }
 
-  // 原版平地复放。列为触地时刻、触地位置及跨越地表步的末速，最后一行仅用于增载。
-  const air = [
-    [4.99337356, 15.208328, -6.984339, 124.020790, -0.847550, -103.674896],
-    [4.82671987, 9.011961, 6.988218, 136.578537, 1.081367, -109.877266],
-    [4.67108069, 2.535433, -6.990847, 149.663300, -1.420094, -117.781433],
-    [4.54403816, -3.911545, 6.995089, 163.432617, 1.949598, -128.732574],
-    [4.44392630, -10.664363, -6.997327, 175.253311, -2.849742, -144.848770],
-    [4.37247476, -17.644181, 6.996253, 178.088333, 4.627185, -172.898865],
-    [4.40121471, -0.037118, -0.002773, 175.858078, 13.138956, -195.649750]
-  ];
-  const cityAir = [
-    [5.06210399, 14.296722, -6.978047, 106.333305, -0.728687, -112.270622],
-    [4.87787668, 8.373440, 6.983145, 115.482002, 0.915307, -120.874344],
-    [4.70684244, 2.109862, -6.986846, 124.254982, -1.175779, -131.791504],
-    [4.56693666, -4.180862, 6.991958, 131.520767, 1.553582, -145.979233],
-    [4.45778057, -10.816255, -6.994975, 135.106491, -2.146739, -166.152039],
-    [4.38336236, -17.743496, 6.993999, 126.166405, 3.108807, -194.784470],
-    [4.40347510, -0.087750, -0.005860, 115.893349, 7.738418, -217.174667]
-  ];
+  // 用原程序复放的离架位置和速度计算普通区及城区的飞行，按平地穿越顺序排列。
   function airstrike(p, opts) {
-    const path = opts.city ? cityAir : air;
-    return path.slice(0, opts.extraBomb ? 7 : 6).map(([t, x, y, ...v], i) =>
-      shot(p, i, x, y, t - path[5][0], norm(...v), Math.hypot(...v))).sort((a, b) => a.t - b.t);
+    const launch = opts.city ? window.HD2EagleLaunch.cityAir : window.HD2EagleLaunch.air;
+    const out = launch.slice(0, opts.extraBomb ? 7 : 6).map(({p:origin, v, t}, i) => {
+      const tr = window.HD2Air.fly("eagle", origin, v, opts.band);
+      return {...shot(p, i, tr.x, tr.y, t + tr.flightTime, tr.dir, tr.speed), ...tr};
+    }).sort((a,b) => a.t - b.t);
+    const t0 = out[0].t;
+    for (const q of out) q.t -= t0;
+    return out;
   }
 
   // 扫射只取得了飞行及瞄准线。以下将标称节奏、枪口对准和普通散布组合成条件模型。
@@ -97,20 +84,21 @@
     // 第一个射击步使用前一轮保存的信标中心。后续沿平滑瞄线前进。
     const aim = step < 1 ? step * (2 / 3) : (step - 5 + 5 * (5 / 6) ** (step - 1)) * (2 / 3);
     const dy = aim - plane[0], h = plane[1], range = Math.hypot(dy, h);
-    const drag = 0.5 * 1.2 * Math.PI * (0.023 / 2) ** 2 * 0.3 / 0.4;
-    const speed = 1050 * Math.exp(-drag * range);
-    const flight = (1050 / speed - 1) / (1050 * drag);
-    return {aim, dy, h, range, speed, t: i * 0.015 + flight};
+    return {aim, dy, h, range, t: i * 0.015};
   });
-  function strafe(p, rand) {
-    return sweep.map(({aim, dy, h, range, speed, t}, i) => {
-      // 普通等轴 10 mrad 全角。把视线法平面的偏移投到地面。
+  function strafe(p, rand, opts) {
+    const out = sweep.map(({aim, dy, h, range, t}, i) => {
       const r = Math.tan(0.005 * rand() ** 2), a = 2 * Math.PI * rand();
-      const u = r * Math.cos(a), v = r * Math.sin(a), z = h - v * dy;
-      const x = h * range * u / z, y = aim + v * range * range / z;
+      const u = r * Math.cos(a), v = r * Math.sin(a);
+      // 取原瞄线及其垂直平面的角散布，离开枪口后按弹体重力、质量和空气阻力逐步积分。
+      const dir = norm(range * u, dy + v * h, -h + v * dy);
+      const tr = window.HD2Air.fly("strafe", [0, aim - dy, h], dir.map(n => f(n * 1050)), opts.band);
       const explosive = i === 0 || i % 4 === 3;
-      return shot(p, i, x, y, t - sweep[0].t, norm(x, dy + y - aim, -h), speed, explosive);
-    });
+      return {...shot(p, i, tr.x, tr.y, t + tr.flightTime, tr.dir, tr.speed, explosive), ...tr};
+    }).sort((a,b) => a.t - b.t);
+    const t0 = out[0].t;
+    for (const q of out) q.t -= t0;
+    return out;
   }
 
   // 同轮发射与齐射间隔分别倒计时，跨轮准备步本身不发射。
@@ -168,7 +156,7 @@
     if (p.vulture) return window.HD2Vulture.sample(p, seed, options);
     if (p.id === "eagle") return airstrike(p, options);
     const rand = generator(seed);
-    return p.id === "strafe" ? strafe(p, rand) : barrage(p, rand, options);
+    return p.id === "strafe" ? strafe(p, rand, options) : barrage(p, rand, options);
   }
   window.HD2Strikes = {presets, sample, optionsByKey, settings, configure};
 })();

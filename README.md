@@ -4,13 +4,15 @@
 
 试用[秃鹫 200KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture200#L02) 和 [秃鹫 500KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture500#L02) 两项预留配置。拖动黄箭头即可调整方向。「预计拆毁」默认只统计出兵建筑，可展开选择其他类别。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
 
-《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、5,282 个标记**。数据对应 PC 8.0.1 / Build 27243501。
+《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、5,337 个标记**。数据对应 PC 8.0.1 / Build 27243501。
 
 **[打开在线图鉴](https://longjinggt.github.io/hd2-outpost-atlas/)** · [下载完整图鉴（ZIP）](https://github.com/longjingGT/hd2-outpost-atlas/archive/refs/heads/main.zip) · [读图指南](图册说明.md) · [坐标表](数据/全部点位.csv) · [遭遇标记说明](数据/遭遇标记.md)
 
 ![大型哨站 BH02 的模型和投影范围](预览/BH02-设施.png)
 
 ## 在线浏览
+
+[IM02 中型哨站](https://longjinggt.github.io/hd2-outpost-atlas/#IM02)可查看组合物件中的两艘落地舰。[IH03 大型哨站](https://longjinggt.github.io/hd2-outpost-atlas/#IH03)同时包含直接布置的舰船和组合物件内的舰船。35 张光能图共计 48 艘落地穿梭舰、19 处传送门与 25 座凝视者。
 
 打开 [BH02 构筑者](https://longjinggt.github.io/hd2-outpost-atlas/#BH02) 或 [L02 超巨巢穴](https://longjinggt.github.io/hd2-outpost-atlas/#L02) 可以直接进入地图。图号和顶盖显示方式保存在网址的井号后，复制地址即可分享。查询和筛选在浏览器中完成。网站由 GitHub Pages 托管，[GitHub 会为安全目的记录访问 IP](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection)。
 

@@ -31,14 +31,15 @@ function groupName(k){return L[k][1]}
 const count=(r,k)=>r.points.filter(p=>p.category===k).length;
 const mainPts=r=>r.points.filter(z=>kind(z)==='main');
 const posts=r=>count(r,'post')+(r.count.mg||0)+(r.count.hmg||0);
-const media=(r,m)=>'底图/'+r.code+({file:'',ground:'-地表',opaque:'-上层'}[m])+'.webp';
+const layerVersion=r=>onPages&&r.code.startsWith('I')?'?v=il-3':'';
+const media=(r,m)=>'底图/'+r.code+({file:'',ground:'-地表',opaque:'-上层'}[m])+'.webp'+layerVersion(r);
 function infoText(r){
  let p=count(r,'producer'),g=count(r,'gun'),a=count(r,'deco');
  return [p?p+(r.code[0]==='E'?' 事件点':r.faction==='终结族'?' 生产点':' 生产设施'):'',g?g+' 武器 / 塔':'',posts(r)?posts(r)+(r.main?' 岗位':' 任务位置'):'',a?a+' 装饰':''].filter(Boolean).join('　·　')||'地形对照';
 }
 for(const r of rows){
  const extra=Object.keys(r.count).map(k=>[k, groupName(k),...Object.values(choices[k]||{}),...Object.keys(choices[k]||{})].join(' '));
- r.q=[r.code,r.series,r.family,r.theme,r.faction,r.title,r.zone,r.cover_kind,r.cover?'有盖 顶盖':'',r.roof||r.cover_kind==='独立岩顶'?'岩顶':'',r.count.stalker?'潜行虫 追踪虫':'',...extra,...r.points.flatMap(p=>[p.task,p.postGroup,p.variation])].filter(Boolean).join(' ').toLowerCase();
+ r.q=[r.code,r.series,r.family,r.theme,r.faction,r.title,r.zone,r.cover_kind,r.cover?'有盖 顶盖':'',r.roof||r.cover_kind==='独立岩顶'?'岩顶':'',r.count.stalker?'潜行虫 追踪虫':'',r.count.ship?'飞碟 落地舰':'',...extra,...r.points.flatMap(p=>[p.task,p.postGroup,p.variation])].filter(Boolean).join(' ').toLowerCase();
 }
 // 完整旧编号只在浏览器内做精确匹配，不传给服务器或写入地址栏。
 const exactTerm=/^[0-9a-f]{16}$/i;
@@ -152,7 +153,7 @@ function compactPins(r){
 function tile(r){
 
  return '<button class="tile" data-map="'+r.code+'" aria-label="'+r.code+' '+r.faction+r.title+'"><span class="inside">'+
- '<span class="view"><img loading="lazy" alt="" src="'+(maps3[r.code]?'设施/':'')+'缩略/'+r.code+'.webp">'+compactPins(r)+
+ '<span class="view"><img loading="lazy" alt="" src="'+(maps3[r.code]?'设施/':'')+'缩略/'+r.code+'.webp'+layerVersion(r)+'">'+compactPins(r)+
  (r.cover?'<span class="coverflag">'+r.cover_kind+'</span>':'')+'</span>'+
  '<span class="cardline"><code>'+r.code+'</code><strong>'+r.title+'</strong>'+factionMark(r.faction,r)+'</span><span class="brief">'+infoText(r)+'</span></span></button>';
 }
@@ -174,7 +175,7 @@ function catalogue(){
  $('sizes').querySelectorAll('button').forEach(b=>b.hidden=state.fac==='附录'&&b.dataset.id!=='cover');
  $('feature').value=state.kind;
  $('h1').textContent=state.fac==='全部'?'哨站图鉴':state.fac==='附录'?'特殊地点与附录':state.fac+(state.fac==='终结族'?'虫巢':'哨站');
- $('stats').innerHTML=[['普通模板',149],['特殊附录',136],['标记总数','5,282']].map(([n,v])=>'<span><b>'+v+'</b>'+n+'</span>').join('');
+ $('stats').innerHTML=[['普通模板',149],['特殊附录',136],['标记总数',rows.reduce((sum,row)=>sum+row.points.length,0).toLocaleString('zh-CN')]].map(([n,v])=>'<span><b>'+v+'</b>'+n+'</span>').join('');
  $('count').textContent=matches.length+' 张图页　·　'+matches.reduce((n,r)=>n+r.points.length,0).toLocaleString('zh-CN')+' 个点位';
  $('tiles').innerHTML=matches.length?matches.map(tile).join(''):'<div class="empty">没有符合当前条件的图页。<button id="emptyreset" class="titleid">清除筛选</button></div>';
  if(state.section==='types')$('typeList').innerHTML=[['生产设施与洞口','producer'],['固定武器与塔','gun'],['岗位、环境与其他','rest']].map(([title,s])=>'<h2>'+title+'</h2>'+Object.keys(L).filter(k=>rows.some(r=>r.points.some(p=>p.kind===k&&(s==='rest'?!['producer','gun'].includes(p.category):p.category===s)))).map(k=>'<button class="typeRow" data-id="'+k+'"><b>'+dot(k,true)+groupName(k)+'</b><span>'+L[k][2]+'</span><code>'+rows.reduce((n,r)=>n+(r.count[k]||0),0)+' 处 ›</code></button>').join('')).join('');
@@ -261,7 +262,7 @@ function openMap(code){
  if(geometry?.length)shown.add(geometry.some(q=>q.file)?'site':'area');
  if(!mainPts(r).length)shown.add('posts');if(count(r,'deco')&&!mainPts(r).length)shown.add('deco');
  $('detailTitle').innerHTML=factionMark(r.faction,r)+'<span class="titleid">'+code+'</span>　'+r.faction+' · '+r.title;$('series').textContent=r.series?'图册组 '+r.series:'';
- $('png').href='图页/'+r.code+'.png';
+ $('png').href='图页/'+r.code+'.png'+layerVersion(r);
  $('facts').innerHTML='<div class="tally">'+[[count(r,'producer'),'生产 / 事件'],[posts(r),r.main?'岗位':'任务位置'],[r.budget||'—','N10 点数']].map(([z,n])=>'<span><b>'+z+'</b>'+n+'</span>').join('')+'</div>';
  $('prev').disabled=$('next').disabled=matches.length<2;
  $('tooltip').hidden=true;$('meterPos').textContent='局部坐标 · 米';$('panel').scrollTop=0;
@@ -391,7 +392,8 @@ function panel(){
   if(maps3[r.code])content+='<p>关闭「主图钉」可看清下方设施。'+(r.faction==='机器人'?'「投影范围」标出建筑外缘，箭头表示门向。':'「投影范围」显示设施外缘。浅黄色内圈为模型基准面的孔径，实际可见部分受遮挡影响。')+'</p>';
   if(r.main&&r.faction==='终结族')content+='<p>岗位是供守军选择的位置，并不代表实际兵数。特殊站位和任务标签会影响选兵。</p>';
   if(r.faction==='机器人')content+='<p>岗位数含机枪与重机枪。部分设施共用相近位置，不保证同时启用。</p>';
-  if(r.count.ship)content+='<p>本页已采用精细船体碰撞表面。<a href="穿梭舰对照.jpg" target="_blank">查看修正前后</a></p>';
+  if(r.count.ship)content+='<p>本页有 '+r.count.ship+' 艘落地穿梭舰，已按精细船体碰撞面投影。<a href="数据/光能舰船与凝视者位置.csv">查看位置表</a></p>';
+  if(r.code==='IH09')content+='<p>08 号凝视者与 04 号穿梭舰在静态图中重叠，是否同时启用待实机确认。</p>';
   if(!r.main)content+='<p>附录的任务站位未确认属于据点守军。</p>';
   if(r.cover)content+='<p>上层默认 30% 不透明度。隐藏会移除岩顶和高于当地地面 6 米的部分。</p>';
   content+='<p>图鉴编号 <code>'+r.code+'</code>'+(r.series?' · 图册组 '+r.series:'')+' · 分类 '+r.family+(r.theme?'<br>'+r.theme:'')+'</p>'

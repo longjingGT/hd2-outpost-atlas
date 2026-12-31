@@ -14,8 +14,7 @@
       note: "预留配置。沿投掷方向投下 6 枚，每枚先撞击小爆，约 0.8 秒后巨型主爆。假定引信期间爆心不动。"}
   ];
   const byId = new Map(presets.map(p => [p.id, p]));
-  const step = f(1 / 60), gravity = f(9.82);
-  const drag = f(0.00014726216613780707);
+  const flight = window.HD2Air;
   // 基准进场的投放参考点及求解器输出。全部弹共用参考点，逐弹重算发射方向和速度。
   const forward0 = -875.1875610351562, across0 = -0.00007665777229703963, up0 = 469.60394287109375;
   const baseSpeed = 98.21540832519531, baseTime = 10.29598331451416;
@@ -50,46 +49,21 @@
   const layouts = new Map(presets.map(p => [p.id, offsets(p)]));
 
   // 沿用原机体投掷方向为 +X 的复放，以单精度积分到首次穿过地面，再将结果整体旋到 +Y。
-  function touch(p, i, aimA, aimB, divisor, adjusted) {
+  function touch(p, i, aimA, aimB, divisor, adjusted, band) {
     let a = forward0, b = across0, z = up0;
     const da = f(f(aimA - f(headingSin * aimB)) - a);
     const db = f(f(aimB + f(headingSin * aimA)) - b);
     const length = f(Math.sqrt(f(f(da * da) + f(db * db))));
     const releaseSpeed = f(baseSpeed + f(aimA / divisor));
-    let va = f(f(da / length) * releaseSpeed), vb = f(f(db / length) * releaseSpeed), vz = 0;
-    for (let j = 0; j < 900; j++) {
-      const vv = f(f(f(va * va) + f(vb * vb)) + f(vz * vz));
-      const v = f(Math.sqrt(vv)), force = f(f(vv * drag) / 0.5);
-      const aa = f(f(-f(va / v) * force) * step);
-      const ab = f(f(-f(vb / v) * force) * step);
-      const az = f(f(f(-f(vz / v) * force) - gravity) * step);
-      const nextA = f(a + f(f(va + 0.5 * aa) * step));
-      const nextB = f(b + f(f(vb + 0.5 * ab) * step));
-      const nextZ = f(z + f(f(vz + 0.5 * az) * step));
-      va = f(va + aa);
-      vb = f(vb + ab);
-      vz = f(vz + az);
-      if (nextZ <= 0) {
-        const sub = z / (z - nextZ), flightTime = (j + sub) / 60;
-        const speed = Math.hypot(va, vb, vz);
-        // 常规直击取各弹离架速度为参照，可超过 1。保留逐步单精度运算。
-        const v2 = f(f(f(va * va) + f(vb * vb)) + f(vz * vz));
-        const ratio = f(f(Math.sqrt(v2)) / releaseSpeed);
-        const squared = f(ratio * ratio);
-        const conditionalSpeedFactor = f(squared + f(f(1 - squared) * 0.25));
-        return {
-          shot: i + 1, x: -(b + (nextB - b) * sub), y: a + (nextA - a) * sub, z: 0,
-          aimX: -aimB, aimY: aimA, dir: [-vb / speed, va / speed, vz / speed],
-          t: (78 + i) / 60 + flightTime, flightTime, releaseSpeed, speed,
-          direct: p.direct, speedFactor: adjusted ? conditionalSpeedFactor : 1, conditionalSpeedFactor,
-          explosive: true, blast: p, impactBlast: p.impactBlast, delay: p.delay
-        };
-      }
-      a = nextA;
-      b = nextB;
-      z = nextZ;
-    }
-    throw new RangeError("投射超出平地复算窗口");
+    const velocity = [-f(f(db / length) * releaseSpeed), f(f(da / length) * releaseSpeed), 0];
+    const row = flight.fly("vulture", [-across0, forward0, up0], velocity, band);
+    const conditionalSpeedFactor = flight.factor(row.speed32, releaseSpeed);
+    return {
+      ...row, shot: i + 1, z: 0, aimX: -aimB, aimY: aimA,
+      t: (78 + i) / 60 + row.flightTime, releaseSpeed,
+      direct: p.direct, speedFactor: adjusted ? conditionalSpeedFactor : 1, conditionalSpeedFactor,
+      explosive: true, blast: p, impactBlast: p.impactBlast, delay: p.delay
+    };
   }
   function sample(preset, seed = 1, options = {}) {
     const p = byId.get(preset?.id ?? preset);
@@ -99,7 +73,7 @@
     const rows = layouts.get(p.id).map((loc, i) => {
       const along = f(f(jitter(loc.jitterA) + 95) + loc.along);
       const across = f(jitter(loc.jitterB) + loc.across);
-      return touch(p, i, along, across, loc.divisor, options.speedAdjusted !== false);
+      return touch(p, i, along, across, loc.divisor, options.speedAdjusted !== false, options.band);
     });
     rows.sort((a, b) => a.t - b.t);
     const start = rows[0].t;

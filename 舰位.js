@@ -55,7 +55,10 @@
    const step=Math.min(.21/Math.max(1,Math.hypot(v[0],v[1])),.23/Math.max(1,-v[2]));
    let previous=first;
    missing=true;
-   for(let t=first;t<=last+step;t+=step){
+   if(v[0]===0&&v[1]===0){
+    const surface=ctx.surface(p[0],p[1],o.obstacles?'top':'floor');
+    if(surface!==null){dt=whenZ(surface,p,v);missing=false}
+   }else for(let t=first;t<=last+step;t+=step){
     const x=p[0]+t*v[0],y=p[1]+t*v[1],z=p[2]+t*(v[2]-.5*g*t);
     if(!ctx.occupied(x,y,z,o.obstacles)){previous=t;continue}
     dt=t;missing=false;

@@ -25,7 +25,7 @@ assert.equal(vm.runInContext('guideLink("图册说明.md")',web),'https://github
 assert.equal(webElements.map.src,'底图/BH02.webp');
 vm.runInContext('viewer.close()',web);
 for(const [n,m] of Object.entries({'终结族':55,'机器人':59,'光能族':35,'附录':136,'全部':285})){run('nav("'+n+'")');assert.equal(run('matches.length'),m)}
-for(let [key,total] of [['cover',63],['ship',5],['boomer',18],['bile_titan',6]]){
+for(let [key,total] of [['cover',63],['ship',26],['boomer',18],['bile_titan',6]]){
  run('jump("'+key+'")');assert.equal(run('matches.length'),total)
 }
 run("reset();state.section='types';catalogue()");assert.ok(elements.typeList.innerHTML.includes('传送门'))
@@ -54,9 +54,9 @@ for(let r of data){
   if(p.demo)assert.ok(elements.inspector.innerHTML.includes(p.demo))
  }
 }
-assert.equal(pt,5282);assert.equal(bugs,665);assert.equal(floor,3)
+assert.equal(pt,5337);assert.equal(bugs,665);assert.equal(floor,3)
 run('openMap("IM06")');let a=run('current.code');elements.next.onclick();elements.prev.onclick();assert.equal(run('current.code'),a)
-for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',5]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
+for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
 // 逐页核对原版缩略标志、主图号牌、图例和不同视窗的引线与遮挡。
 const icons=read('图标.css'),style=read('图册.css'),markup=read('index.html');
 assert.equal((icons.match(/data:image\/png;base64,/g)||[]).length,22);
@@ -108,7 +108,7 @@ for(let r of data){
   }
  }
 }
-assert.equal(marked,896);assert.equal(anchored,896*sizes.length);
+assert.equal(marked,951);assert.equal(anchored,951*sizes.length);
 console.log('主图钉',marked,'锚点比较',anchored,'号牌交叠',crowds.length,crowds.slice(0,4),byWidth);
 assert.equal(crowds.length,0);
 run("openMap('L02')");assert.equal((elements.pins.innerHTML.match(/class="pin locator/g)||[]).length,14);

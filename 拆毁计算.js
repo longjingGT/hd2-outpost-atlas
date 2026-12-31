@@ -22,7 +22,7 @@ function load(code){
  const entry={};
  entry.promise=new Promise((ok,fail)=>Object.assign(entry,{ok,fail}));
  loaders.set(code,entry);
- const tag=document.createElement('script');tag.src='地形/'+code+'.js';
+ const tag=document.createElement('script');tag.src='地形/'+code+'.js'+(code.startsWith('I')?'?v=il-3':'');
  tag.onerror=()=>{entry.fail(Error('地形加载失败'));loaders.delete(code);tag.remove()};
  tag.onload=()=>{tag.remove();entry.done=true;for(const [k,q] of loaders)if(q.done&&loaders.size>6)loaders.delete(k)};
  document.head.appendChild(tag);
@@ -130,50 +130,13 @@ function prepare(row,data){
   const body=solid(p.p,data?.shapes[p.slot]),shield=solid(p.p,data?.shapes['s'+p.slot]);
   targets.push({p,spec,body,shield});
  }
- return {row,targets,index,surface,floor,block,occupied,top,bottom,valid:!!f}
-}
-function impact(ctx,q,base,dir,states,o){
- const [x,y]=base;let target=null,axis=2,shield=false;
- const terrain=o.terrain&&ctx.valid;
- // 无图外高程时沿用信标平面并在界面计数。可切换回纯平地样本。
- let time=0,missing=false;
- if(terrain){
-  const hz=ctx.surface(x,y,o.obstacles?'top':'floor');
-  missing=hz===null;
-  if(dir[2]<-.99999)time=hz===null?0:(hz-base[2])/dir[2];
-  else{
-   const first=Math.max(-240,(ctx.top+.5-base[2])/dir[2]);
-   const last=Math.min(240,(ctx.bottom-.5-base[2])/dir[2]);
-   let previous=first,found=false;
-   for(let t=first;t<=last+.36;t+=.36){
-    const z=ctx.surface(x+t*dir[0],y+t*dir[1],o.obstacles?'top':'floor');
-    if(z===null){previous=t;continue}
-    if(base[2]+t*dir[2]<=z){
-     time=t;found=true;
-     for(let j=0;j<6;j++){
-      const m=(previous+time)/2,h=ctx.surface(x+m*dir[0],y+m*dir[1],o.obstacles?'top':'floor');
-      if(h!==null&&base[2]+m*dir[2]<=h)time=m;else previous=m
-     }
-     break
-    }
-    previous=t
-   }
-   missing=!found
-  }
+ let airBottom=bottom,airTop=top;
+ for(const ref of targets)for(const solid of [ref.body,ref.shield])if(solid){
+  airBottom=Math.min(airBottom,solid.b[2]);airTop=Math.max(airTop,solid.b[5])
  }
- if(o.model&&o.terrain&&o.direct){
-  for(const st of states){
-   if(st.dead)continue;
-   for(const shape of [st.ref.body,st.shield>0?st.ref.shield:null]){
-    if(!shape)continue;
-    const r=intersect(shape,base,dir,time+.00001);
-    if(r&&r.t<=time+.000001){time=r.t;axis=r.axis;target=st;shield=shape===st.ref.shield}
-   }
-  }
- }
- const xyz=base.map((v,i)=>v+dir[i]*time);
- return {xyz,target,axis,shield,missing:missing&&!target}
+ return {row,targets,index,surface,floor,block,occupied,top,bottom,airBottom,airTop,valid:!!f}
 }
+
 function stateOf(ref,opt){
  const t=ref.spec,hp=t.usesHealth!==false&&t.hp>0?Math.ceil(t.hp*opt.hp/100):null;
  return {ref,hp,initial:hp,dead:false,shield:opt.shield?(t.shield?.hp||0):0,damage:0,best:0,count:0,blocked:0,unknown:false,nearest:Infinity,event:null}
@@ -212,7 +175,8 @@ function run(ctx,o,seed,limit=Infinity){
  const rotate=(x,y)=>[c*x-s*y,s*x+c*y];
  const z0=o.terrain?ctx.surface(o.x,o.y,o.surface):0;
  const z=o.absolute&&!o.multi?o.z:(z0??0)+(o.multi?0:o.z);
- const shots=o.multi?S.sample(b,seed,{...o,angle}):[{x:0,y:0,t:0,blast:b,explosive:true}];
+ const band=o.multi&&!b.width&&o.terrain&&ctx.valid?[(ctx.airBottom??ctx.bottom)-z,(ctx.airTop??ctx.top)-z]:null;
+ const shots=o.multi?S.sample(b,seed,{...o,angle,band}):[{x:0,y:0,t:0,blast:b,explosive:true}];
  const hits=[],queued=[];
  function burst(blast,pos,no,phase){
   for(const st of states)if(!st.dead)consume(ctx,st,blast,pos,no,o,false,phase)
@@ -225,21 +189,24 @@ function run(ctx,o,seed,limit=Infinity){
  for(let i=0;i<Math.min(limit,shots.length);i++){
   if(queued.length)flush(shots[i].t);
   const q=shots[i],a=rotate(q.x,q.y),base=[o.x+a[0],o.y+a[1],o.terrain?z:0];
-  const orbital=o.multi&&b.width&&o.ship;
+  const orbital=o.multi&&!!b.width;
   // 每发先在中心高度上下各 500 米内下探。命中改变瞄点 Z，与后续斜向截获分开。
   let noSurface=false;
   if(orbital&&o.terrain&&ctx.valid){
    const h=ctx.surface(base[0],base[1],o.obstacles?'top':'floor');
    if(h!==null&&Math.abs(h-z)<=500)base[2]=h;else noSurface=true
   }
-  const bearing=q.dir?[...rotate(q.dir[0],q.dir[1]),q.dir[2]]:[0,0,-1];
-  const imp=orbital?window.HD2Fleet.cast(ctx,base,states,o):o.multi?impact(ctx,q,base,bearing,states,o):{xyz:base,missing:z0===null&&!o.absolute};
-  const dir=imp.dir||bearing;
+  // 垂直对照只取消水平偏移，仍从原高度发射并保留重力。
+  const origin=orbital&&!o.ship?{...o,shipX:base[0],shipY:base[1],shipZ:o.shipZ??window.HD2Fleet.slot().shipZ}:o;
+  const imp=orbital?window.HD2Fleet.cast(ctx,base,states,origin):o.multi?
+   window.HD2Air.cast(ctx,q,base,states,o,c,s,intersect):{xyz:base,missing:z0===null&&!o.absolute};
+  const dir=imp.dir;
   const pos=imp.xyz;
   let directID=null;
   if(imp.target&&q.direct){
    const u=q.direct,theta=Math.acos(clamp(Math.abs(dir[imp.axis]),0,1))*180/Math.PI;
-   const ap=u.ap[theta<=25?0:theta<=60?1:theta<=80?2:3],speed=imp.speed? .25+.75*Math.min(1,imp.speed/u.reference)**2 : (q.speedFactor??1);
+   const ap=u.ap[theta<=25?0:theta<=60?1:theta<=80?2:3];
+   const speed=b.vulture&&o.speedAdjusted===false?1:window.HD2Air.factor(imp.speed32??imp.speed,q.releaseSpeed??u.reference);
    const direct={direct:true,ap,demo:u.demo,damage:u.damage*speed,durable:u.durable*speed};
    directID=imp.target.ref.p.tag;
    if(imp.shield)imp.target.shield=Math.max(0,imp.target.shield-Math.floor(direct.damage));
@@ -254,7 +221,8 @@ function run(ctx,o,seed,limit=Infinity){
    else burst(blast,pos,i+1,'主爆')
   }
   hits.push({i:i+1,pos,base:imp.plane||base,directID,t:q.t,explosive:q.explosive!==false,missing:imp.missing,
-   ...(b.vulture?{mainAt,dir,speed:q.speed,releaseSpeed:q.releaseSpeed,offset:[q.x,q.y]}:{}),
+   ...(o.multi&&!orbital?{dir,flight:imp.flight,speed:imp.speed,flatTime:q.flightTime}:{}),
+   ...(b.vulture?{mainAt,releaseSpeed:q.releaseSpeed,offset:[q.x,q.y],aimOffset:[q.aimX,q.aimY]}:{}),
    ...(orbital?{aim:base,dir,flight:imp.flight,speed:imp.speed,noSurface}:{}),...(b.advance?{advance:q.centerY}:{})})
  }
  // 截取前 N 枚时也等到这 N 枚的引信全部到期。

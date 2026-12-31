@@ -75,14 +75,20 @@ function stripInfo(){
  if(!b.vulture||!v)return;
  // 固定比例的平地投射条，纵轴 +Y 沿投掷方向，保留位于图页范围外的触点。
  const x=n=>12+n*1.75,y=n=>31+n*1.08;
+ const guides=o.aimMarks?last.hits.map(pt=>{
+  const [r,l]=pt.aimOffset,[dr,dl]=pt.offset;
+  return '<g class="ds-coordinate"><path d="M'+x(l)+' '+y(r)+'L'+x(dl)+' '+y(dr)+'" fill="none" stroke="#fff2b888" stroke-width=".8"/><path d="M-2.5 -2.5L2.5 2.5M2.5 -2.5L-2.5 2.5" transform="translate('+x(l)+' '+y(r)+')" stroke="#ffe5b0" stroke-width="1.2"/></g>'
+ }).join(''):'';
  const points=last.hits.map((pt,i)=>{
   const [right,along]=pt.offset;
-  return '<circle cx="'+x(along)+'" cy="'+y(right)+'" r="'+(i===last.hits.length-1?3.8:2.6)+'" fill="'+(i===last.hits.length-1?hot:'#a0eae2')+'" stroke="#111d22"><title>第 '+(i+1)+' 枚 · 向前 '+fmt(along)+' m · 向右 '+fmt(right)+' m</title></circle>'
+  return '<circle class="ds-touch" cx="'+x(along)+'" cy="'+y(right)+'" r="'+(i===last.hits.length-1?3.8:2.6)+'" fill="'+(i===last.hits.length-1?hot:'#a0eae2')+'" stroke="#111d22"><title>第 '+(i+1)+' 枚 · 向前 '+fmt(along)+' m · 向右 '+fmt(right)+' m</title></circle>'
  });
  v.innerHTML='<path d="M12 31H320l-6 -4m6 4l-6 4" fill="none" stroke="#899a9e"/>'+
   [0,40,80,120,160].map(n=>'<path d="M'+x(n)+' 5V54" stroke="#5a6972" stroke-dasharray="3 4"/><text x="'+x(n)+'" y="65" text-anchor="middle" fill="#c8d5d5" font-size="10">'+n+'</text>').join('')+
-  '<path d="M7 31l5 -5 5 5 -5 5Z" fill="'+hot+'"/>'+points.join('')+
+  '<path d="M7 31l5 -5 5 5 -5 5Z" fill="'+hot+'"/>'+guides+points.join('')+
   '<text x="314" y="65" fill="#c8d5d5" font-size="10">m</text>';
+ const h=last.hits.at(-1);
+ $('dsFlightProof').textContent='第 '+h.i+' 枚　'+fmt(h.aimOffset[1],2)+' → '+fmt(h.offset[1],2)+' m　·　'+fmt(h.flatTime,2)+' s';
  const offMap=last.hits.filter(t=>Math.abs((t.pos[0]-current.vp[0])*current.vp[2])>888||Math.abs((t.pos[1]-current.vp[1])*current.vp[2])>704).length;
  $('dsOffMap').textContent=offMap?'图外 '+offMap+' 枚':'本次触点均在图内'
 }
@@ -90,8 +96,10 @@ function vulturePanel(p){
  return '<div class="ds-vulture"><div><strong>预留配置 · '+p.count+' 枚</strong>　'+(p.delay?'撞击小爆 + 约 0.8 秒后巨型主爆':'撞击时触发普通爆炸')+'</div>'+
  (p.delay?'<div>小爆 1 / 3 m，伤害 100，AP 3，拆 40。上方为主爆。</div>':'')+
  '<div class="ds-tabs small">'+preset('准星放信标','signal',!o.midStrip)+preset('准星对准弹带','midStrip',o.midStrip)+'</div>'+
- '<div class="ds-line"><span>平地触点 · 从信标向前</span><span id="dsOffMap"></span></div>'+
+ '<div class="ds-line"><span>平地触点 · 已计重力与阻力</span><span id="dsOffMap"></span></div>'+
  '<svg id="dsVultureStrip" viewBox="0 0 328 70" role="img" aria-label="沿投掷方向的平地触点分布，单位米"></svg>'+
+ '<div class="ds-line">'+check('aimMarks','对照瞄点')+'<span>× 瞄点　● 触点　→ 前方</span></div>'+
+ '<span id="dsFlightProof" title="当前弹的前向瞄点、平地触点和离架至平地的时间"></span>'+
  (o.midStrip?'<div>信标在准星后方 80 米。拖动箭头时，信标绕准星转动。</div>':'')+'</div>'
 }
 function upgrades(p){
@@ -113,7 +121,7 @@ function orbitPanel(p){
  (o.bridgeOpen?'<div class="ds-helm"><div id="dsRadar" role="group" aria-label="拖动炮口位置，中心为任务原点"></div><div class="ds-xyz">'+number('shipX','炮口 X',val(o.shipX),-1550,1550,.1)+number('shipY','炮口 Y',val(o.shipY),-1550,1550,.1)+number('shipZ','炮口 Z',val(o.shipZ),650,2600,.1)+'</div></div>'+
  '<div class="ds-line ds-jog"><button data-act="jogL">逆时针 18°</button><button data-act="jogR">顺时针 18°</button><button data-act="over">信标正上方</button></div>'+
  '<div class="ds-caption">拖动小图调整炮口，或输入局部坐标（米）。预设以据点原点对齐任务中心。整轮固定舰位。</div>'+number('startDelay','假设待换位时间 s',o.startDelay,0,50,.1)+'<div class="ds-caption">设为正数会改变首轮随机序列，游走中心在等待中仍前移。</div>':'')+
- '<div class="ds-line"><span id="dsFlight"></span>'+check('showLines','显示来向')+'</div>':'<div class="ds-caption">使用垂直入射对照。</div>')+'</div>'
+ '<div class="ds-line"><span id="dsFlight"></span>'+check('showLines','显示来向')+'</div>':'<div class="ds-caption">垂直入射 · 沿用炮口高度，保留重力增速。</div>')+'</div>'
 }
 function moveShip(x,y,source){
  const scale=Math.min(1,1550/Math.max(.01,Math.hypot(x,y)));
@@ -250,9 +258,10 @@ function calculate(){
  const miss=last.hits.filter(v=>v.missing||v.noSurface).length;
  $('dsPosition').textContent=(o.multi?'信标':'爆心')+'   X '+fmt(settings.x)+'   Y '+fmt(settings.y)+(o.terrain?'   Z '+fmt(last.z):'   平面')+' m';
  const warn=[];
+ if(ctx.row.code==='IH09')warn.push('08 号凝视者与 04 号穿梭舰重叠。按两者在场估算，实际启用情况待确认。');
  $('dsShots').hidden=!o.multi;
  if(o.multi){
-  const hasFlight=!!(b.width&&o.ship),delayed=!!b.delay,rowClass=hasFlight||delayed?' class="ds-orbrow"':'';
+  const hasFlight=!!b.width,delayed=!!b.delay,rowClass=hasFlight||delayed?' class="ds-orbrow"':'';
   $('dsReport').innerHTML='<div'+rowClass+'><span>序</span><span>'+(b.width?'发射':'触地')+' s</span>'+(hasFlight?'<span>飞行 s</span>':delayed?'<span>主爆 s</span>':'')+'<span>X</span><span>Y</span><span>Z</span><span>直击</span></div>'+
    last.hits.map(pt=>'<button'+rowClass+' data-act="limit" data-index="'+pt.i+'"><span>'+pt.i+(pt.explosive?'•':'')+'</span><span>'+fmt(pt.t,2)+'</span>'+(hasFlight?'<span>'+fmt(pt.flight,2)+'</span>':delayed?'<span>'+fmt(pt.mainAt,2)+'</span>':'')+pt.pos.map(v=>'<span>'+fmt(v)+'</span>').join('')+'<span>'+(pt.directID||'—')+'</span></button>').join('')+
    '<p>相对首发，坐标单位为米。圆点表示带主爆。点行截取到该发，点整轮恢复。'+(hasFlight?'飞行时间从炮口起算，不含呼叫与换位等待。':delayed?'主爆按每秒 60 步、第 49 步到期估计。截取到第 N 枚时，包含前 N 枚的延时主爆。':'')+'</p>'
@@ -260,7 +269,7 @@ function calculate(){
  if(!ctx.valid)warn.push('地形读取失败，本页仅作平面点位对照。');
  else if(o.terrain&&(miss||last.z0===null&&!o.absolute))warn.push('图外或缺少高程，按参考平面估算。');
  if(o.multi&&ctx.targets.some(t=>t.spec.shield))warn.push(o.shield&&o.model&&o.direct&&o.terrain?'舰盾仅做直击截获假设，未模拟回复。':'只估算舰体，舰盾截获未计入。');
- if(o.multi&&b.estimated)warn.push('扫射按 100 发条件模型，实际发数待验证。');
+ if(o.multi&&b.estimated)warn.push('扫射已计重力和阻力。按 100 发与枪口直瞄估算，实际发数和炮座修正待验证。');
  if(o.multi&&!b.fixed&&stepAt<last.total)warn.push('当前只显示部分弹。概率始终按整轮统计。');
  $('dsWarning').textContent=warn.join(' ');
  const random=o.multi&&!b.fixed;
@@ -588,6 +597,7 @@ dock.oninput=e=>{
 };
 dock.onchange=e=>{
  const el=e.target,k=el.dataset.key,n=el.dataset.num;
+ if(k==='aimMarks'){o.aimMarks=el.checked;stripInfo();return}
  if(el.dataset.kind){
   const keys=[...dock.querySelectorAll('#dsScope input:checked')].map(t=>t.dataset.kind);
   selectScope(keys);dock.querySelector('#dsScope [data-kind="'+el.dataset.kind+'"]')?.focus({preventScroll:true});return
