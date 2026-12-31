@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="horizon" x1="0" y1="0" x2=".12" y2="1"><stop stop-color="#26263a"/><stop offset=".19" stop-color="#675e72"/><stop offset=".44" stop-color="#c98264"/><stop offset=".59" stop-color="#f5b55f"/><stop offset="1" stop-color="#403236"/></linearGradient>
+<linearGradient id="planet" x2=".63" y2=".94"><stop stop-color="#ffdfae" stop-opacity=".84"/><stop offset=".55" stop-color="#cd9693" stop-opacity=".25"/><stop offset="1" stop-color="#392d42" stop-opacity=".09"/></linearGradient>
+<radialGradient id="halo" cx=".18" cy=".45" r=".46"><stop stop-color="#ffd894" stop-opacity=".68"/><stop offset="1" stop-color="#fb9962" stop-opacity="0"/></radialGradient>
+<filter id="fog"><feTurbulence type="fractalNoise" baseFrequency=".003 .012" numOctaves="4" seed="13" result="f"/><feColorMatrix in="f" type="matrix" values="0 0 0 0 .95  0 0 0 0 .8  0 0 0 0 .61  1.15 0 0 0 -.43"/></filter>
+</defs><rect width="1920" height="1080" fill="url(#horizon)"/><rect width="1920" height="1080" fill="url(#halo)"/>
+<circle cx="1790" cy="166" r="279" fill="url(#planet)"/><circle cx="278" cy="318" r="59" fill="#f9e5c3" opacity=".67"/>
+<path d="M-20 370 344 95 12 357ZM1680 53l246 201-232-182Z" fill="#ecd7ab" opacity=".27"/>
+<rect width="1920" height="1000" filter="url(#fog)" opacity=".83"/>
+<path fill="#83544b" d="M0 634v-85l44 23 42-13 33 11 71-65 20 17 63-22 69 52 83-21 196 57 821-6 120-61 26 1 46-44 60 39 104-58 122 58v250H0Z"/>
+<path fill="#543e40" d="M0 554l80 65 49-9 21 27 184 34 1128-19 93-45 124 30 99-89 72 25 70-30v537H0Z"/>
+<path fill="#2b252d" d="M0 680l45 3 21 21 22-4 13 12 55 20 39 45 73 14 120 58 1048-54 162-69 83 6 27-59 27-18 51-66 29 32 35-19 14-45 56-45v568H0Z"/>
+<path fill="#161719" d="M0 801l141 22 76 71 191 22 677 39 598-113 163-73 74-57v368H0Z"/>
+<g fill="#26222b" opacity=".8"><path d="m7 615 70-192 4 7-56 201zM1819 634l60-200 8 1-52 209Z"/><path d="M79 428c56-12 81 56 153 36l-25 52c-43 7-92-41-146-25Z"/><path d="m97 228 108-28 72 4-51 26-52-5-34 14zM73 269l47-13 32 3-23 10-21-1-14 6z"/></g></svg>

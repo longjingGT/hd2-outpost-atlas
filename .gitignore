@@ -1,0 +1,16 @@
+# 仅发布离线图鉴和页面测试。
+/制作/
+*.zip
+*.dll
+*.exe
+*.dl_bin
+*.mapped
+*.log
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+node_modules/
+Thumbs.db
+.DS_Store
