@@ -11,7 +11,7 @@ const hot='#ffe569',cool='#89dec8',partial='#ffb784',off='#bcc8cd';
 let rim=null;
 let enabled=false,ctx=null,token=0,timer=0,clock=0,drag=null,press=null,choice=-1,view='sample',stepAt=Infinity,last=null,summary=null,texture='',renderedScale=0;
 let single=B.presets[0],salvo=S.presets[0],custom={...single,id:'user',name:'自定义爆炸'};
-const o={x:0,y:0,z:0,absolute:false,surface:'floor',hp:100,terrain:true,obstacles:true,model:true,shield:false,direct:true,heading:0,seed:42,rounds:128,multi:false,dt:1/60,...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0};
+const o={x:0,y:0,z:0,absolute:false,surface:'floor',hp:100,terrain:true,obstacles:true,model:true,shield:true,shieldHp:null,direct:true,heading:0,seed:42,rounds:128,multi:false,dt:1/60,...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0};
 const selected=()=>o.multi?S.configure(salvo,o):single;
 function plan(){
  const blast=selected(),a=o.heading*Math.PI/180;
@@ -207,6 +207,7 @@ function ui(){
  const p=selected(),multi=o.multi,customized=p.id==='user',random=multi&&!p.fixed;
  const list=multi?S.presets:[...B.presets,custom],isVertical=['380','120'].includes(p.id);
  const active3=o.terrain&&ctx.valid;
+ const cap=ctx.targets.find(t=>t.spec.shield)?.spec.shield.hp;
  const customBox='<div class="ds-custom"><div class="ds-grid">'+
  number('inner','内圈 m',custom.inner,0,300,.1)+number('outer','外圈 m',custom.outer,0,300,.1)+
  number('demo','拆毁值',custom.demo,0,999)+number('ap','穿甲',custom.ap,0,99)+
@@ -225,9 +226,10 @@ function ui(){
  (customized?customBox:'<div class="ds-params">'+[['内 / 外圈',Number(p.inner.toFixed(3))+' / '+Number(p.outer.toFixed(3))+' m'],['拆毁',p.demo],['穿甲',p.ap],['伤害',p.damage]].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+'</div>')+
  options+'<div class="ds-wrap ds-short">'+check('terrain','Z 轴',!ctx.valid)+check('obstacles','静态遮挡',!active3)+check('model','模型测距',!ctx.valid)+'</div>'+
  '<details class="ds-more" '+(o.more?'open':'')+'><summary>位置与判定设置</summary><div class="ds-grid">'+number('x',p.vulture&&o.midStrip?'准星 X':'X / m',val(o.x),-2000,2000,.1)+number('y',p.vulture&&o.midStrip?'准星 Y':'Y / m',val(o.y),-2000,2000,.1)+
- (multi?'':number('z',o.absolute?'绝对 Z / m':'离地高度 m',val(o.z),-250,500,.1,active3?'':'disabled'))+number('hp','初始血量 %',o.hp,1,100)+'</div>'+
+ (multi?'':number('z',o.absolute?'绝对 Z / m':'离地高度 m',val(o.z),-250,500,.1,active3?'':'disabled'))+number('hp',cap?'初始本体 %':'初始血量 %',o.hp,1,100)+
+ (cap?number('shieldHp','每舰初始盾',o.shieldHp??cap,0,cap):'')+'</div>'+
  '<div class="ds-wrap">'+(!multi?check('absolute','指定绝对 Z',!active3):check('direct','来弹直击估算',!o.model||!active3))+
- (multi&&ctx.targets.some(t=>t.spec.shield)?check('shield','舰盾拦截假设',!active3||!o.direct||!o.model):'')+'</div>'+
+ (multi&&cap?check('shield','护盾拦截直击',!active3||!o.direct||!o.model):'')+'</div>'+
  '<div class="ds-line"><span>基准面</span><select id="dsSurface" aria-label="高程基准面" '+(!active3||o.absolute&&!multi?'disabled':'')+'>'+[['floor','地表'],['top','最高静态表面']].map(([v,t])=>'<option value="'+v+'" '+(o.surface===v?'selected':'')+'>'+t+'</option>').join('')+'</select><button data-act="reset" class="ds-link">恢复默认</button></div>'+
  (multi&&p.width?'<div class="ds-line"><span>调度步长</span><select id="dsDt" aria-label="调度步长">'+[30,60,100,120].map(v=>'<option value="'+v+'" '+(Math.round(1/o.dt)===v?'selected':'')+'>1 / '+v+' 秒</option>').join('')+'</select></div>':'')+
  '<p>高度采用局部米制坐标。模型测距取近似外壳最近处，关闭后按图钉。初始血量只影响血量判定。</p></details>'+
@@ -263,12 +265,12 @@ function calculate(){
  if(o.multi){
   const hasFlight=!!b.width,delayed=!!b.delay,rowClass=hasFlight||delayed?' class="ds-orbrow"':'';
   $('dsReport').innerHTML='<div'+rowClass+'><span>序</span><span>'+(b.width?'发射':'触地')+' s</span>'+(hasFlight?'<span>飞行 s</span>':delayed?'<span>主爆 s</span>':'')+'<span>X</span><span>Y</span><span>Z</span><span>直击</span></div>'+
-   last.hits.map(pt=>'<button'+rowClass+' data-act="limit" data-index="'+pt.i+'"><span>'+pt.i+(pt.explosive?'•':'')+'</span><span>'+fmt(pt.t,2)+'</span>'+(hasFlight?'<span>'+fmt(pt.flight,2)+'</span>':delayed?'<span>'+fmt(pt.mainAt,2)+'</span>':'')+pt.pos.map(v=>'<span>'+fmt(v)+'</span>').join('')+'<span>'+(pt.directID||'—')+'</span></button>').join('')+
+   last.hits.map(pt=>'<button'+rowClass+' data-act="limit" data-index="'+pt.i+'"><span>'+pt.i+(pt.explosive?'•':'')+'</span><span>'+fmt(pt.t,2)+'</span>'+(hasFlight?'<span>'+fmt(pt.flight,2)+'</span>':delayed?'<span>'+fmt(pt.mainAt,2)+'</span>':'')+pt.pos.map(v=>'<span>'+fmt(v)+'</span>').join('')+'<span>'+(pt.shieldHit?'盾'+pt.directID:pt.directID||'—')+'</span></button>').join('')+
    '<p>相对首发，坐标单位为米。圆点表示带主爆。点行截取到该发，点整轮恢复。'+(hasFlight?'飞行时间从炮口起算，不含呼叫与换位等待。':delayed?'主爆按每秒 60 步、第 49 步到期估计。截取到第 N 枚时，包含前 N 枚的延时主爆。':'')+'</p>'
  }
  if(!ctx.valid)warn.push('地形读取失败，本页仅作平面点位对照。');
  else if(o.terrain&&(miss||last.z0===null&&!o.absolute))warn.push('图外或缺少高程，按参考平面估算。');
- if(o.multi&&ctx.targets.some(t=>t.spec.shield))warn.push(o.shield&&o.model&&o.direct&&o.terrain?'舰盾仅做直击截获假设，未模拟回复。':'只估算舰体，舰盾截获未计入。');
+ if(o.multi&&ctx.targets.some(t=>t.spec.shield))warn.push(o.shield&&o.model&&o.direct&&o.terrain?'护盾仅估算直击拦截，爆炸直接判舰体。':'未模拟护盾拦截，爆炸直接判舰体。');
  if(o.multi&&b.estimated)warn.push('扫射已计重力和阻力。按 100 发与枪口直瞄估算，实际发数和炮座修正待验证。');
  if(o.multi&&!b.fixed&&stepAt<last.total)warn.push('当前只显示部分弹。概率始终按整轮统计。');
  $('dsWarning').textContent=warn.join(' ');
@@ -299,10 +301,21 @@ function makeTexture(){
   im.data.set([...col,Math.min(219,42+202*Math.sqrt(t))],4*i)
  });c.putImageData(im,0,0);texture=el.toDataURL()
 }
+function shipShield(st){
+ const spec=st.ref.spec,cap=spec.shield.hp;
+ const active=!o.multi||(o.shield&&o.model&&o.direct&&o.terrain&&ctx.valid&&st.ref.shield);
+ const left=active?st.shield:st.shieldInitial;
+ const title=!active?'初始护盾':st.dead?'舰毁前护盾':'剩余护盾';
+ const detail=!active?'未计直击拦截':st.shieldHits?'拦截 '+st.shieldHits+' 发，估计扣盾 '+(st.shieldInitial-left):left?'未扣盾':'初始无盾';
+ return '<div class="ds-shield"><div><span>'+title+'</span><b>'+left+' / '+cap+' HP</b><small>'+detail+'</small></div>'+
+  '<div class="ds-shield-track"><i style="width:'+pct(left,cap)+'"></i></div>'+
+  '<div>爆炸无视护盾，直接判定舰体（爆伤 ×'+spec.explosionMultiplier+'）。</div></div>'
+}
 function result(st){
  if(st.dead)return st.event.byDemo?(st.event.kill?'两路达标':'拆毁达标'):'血量归零';
  if(st.unknown)return '待核实';
  if(st.damage)return '受损';
+ if(st.shieldHits)return st.shield?'护盾受击':'护盾击破';
  if(st.blocked)return '可能遮挡';
  return st.count?'未达标':'范围外'
 }
@@ -382,12 +395,12 @@ function show(){
   range='<div id="dsEdge">拆毁可达 '+(t.usesDemo===false?'—':edge(rr.force))+'　血量可达 '+(st.hp===null?'—':edge(rr.health))+'</div>'+
    '<div class="ds-limit">'+(rim===null?'当前条件下无可拆圈':('按接触高差 '+fmt(dz)+' m，水平半径 '+fmt(rim,2)+' m'))+' · 未计遮挡</div>'
  }
- let hp=st.hp===null?'无主体血量':('HP '+st.hp+' / '+st.initial+'　甲 '+(t.armor??'？')+'　耐久 '+pct(t.durability,1));
+ let hp=st.hp===null?'无主体血量':((t.shield?'舰体 HP ':'HP ')+st.hp+' / '+st.initial+'　甲 '+(t.armor??'？')+'　耐久 '+pct(t.durability,1));
  $('dsFocus').innerHTML='<div><strong>'+st.ref.p.tag+'　'+t.name+'</strong><button data-act="snap" data-index="'+idx+'" class="ds-link">移至此处</button></div>'+
  '<span>'+hp+'　拆毁门槛 '+(t.threshold??(t.usesDemo===false?'无':'待核'))+'</span>'+
- (v?'<div class="ds-metric">'+(o.multi?'第 '+v.no+' 发 · ':'')+(v.direct?'直击':(selected().delay?v.phase+' ':'')+fmt(v.d,2)+' m　强度 '+pct(v.f,1))+'　拆 '+v.demo+'　AP '+v.ap+'　'+(st.hp===null?'只判拆毁':'累计伤害 '+st.damage)+'</div>':'<div>最近 '+fmt(st.nearest,2)+' m · 没有有效接触</div>')+
+ (v?'<div class="ds-metric">'+(o.multi?'第 '+v.no+' 发 · ':'')+(v.direct?'直击':(selected().delay?v.phase+' ':'')+fmt(v.d,2)+' m　强度 '+pct(v.f,1))+'　拆 '+v.demo+'　AP '+v.ap+'　'+(st.hp===null?'只判拆毁':'累计伤害 '+st.damage)+'</div>':(st.shieldHits?'<div>弹头被护盾拦截，舰体未受有效伤害。</div>':'<div>最近 '+fmt(st.nearest,2)+' m · 没有有效接触</div>'))+
  range+(st.blocked?'<div>静态遮挡可能拒绝 '+st.blocked+' 笔伤害</div>':'')+
- (st.ref.p.kind==='ship'?'<div>舰体爆炸倍率 2.5，外罩独立 2500 HP。</div>':'')+
+ (t.shield?shipShield(st):'')+
  (t.candidateThresholds?'<div>拆毁候选值 '+t.candidateThresholds.join(' / ')+'，此处只确认血量判定。</div>':'')+
  (o.model&&!st.ref.body?'<div>缺少有效碰撞面，按图钉测距。</div>':'');
  $('dsList').innerHTML='<div class="ds-row ds-label"><span>设施 / 编号</span><span>本轮</span><span>'+(a?'整轮拆毁率':'剩余 HP')+'</span></div>'+
@@ -554,7 +567,7 @@ function action(e){
  }
  if(a==='reset'){
   choice=-1;view='sample';
-  Object.assign(o,{midStrip:false,kinds:['producer'],scopeOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:false,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
+  Object.assign(o,{midStrip:false,kinds:['producer'],scopeOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:true,shieldHp:null,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
  }
  if(a==='copy'){custom={...single,id:'user',name:'自定义爆炸'};o.sync=custom.damage===custom.durable;single=custom}
  if(a==='single'||a==='salvo'){o.multi=a==='salvo';view='sample'}

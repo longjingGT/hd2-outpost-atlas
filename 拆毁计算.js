@@ -139,7 +139,10 @@ function prepare(row,data){
 
 function stateOf(ref,opt){
  const t=ref.spec,hp=t.usesHealth!==false&&t.hp>0?Math.ceil(t.hp*opt.hp/100):null;
- return {ref,hp,initial:hp,dead:false,shield:opt.shield?(t.shield?.hp||0):0,damage:0,best:0,count:0,blocked:0,unknown:false,nearest:Infinity,event:null}
+ const cap=t.shield?.hp||0,shieldInitial=clamp(Math.round(opt.shieldHp??cap),0,cap);
+ // 护盾只参与来弹的首次截获。单爆与各阶段爆炸始终对主体单独测距、判定。
+ const shield=opt.multi&&(!opt.terrain||!opt.model||!opt.direct||opt.shield===false)?0:shieldInitial;
+ return {ref,hp,initial:hp,dead:false,shield,shieldInitial,shieldHits:0,damage:0,best:0,count:0,blocked:0,unknown:false,nearest:Infinity,event:null}
 }
 function consume(ctx,st,b,pos,no,o,direct=false,phase=direct?'直击':'主爆'){
  if(st.dead)return;
@@ -209,7 +212,10 @@ function run(ctx,o,seed,limit=Infinity){
    const speed=b.vulture&&o.speedAdjusted===false?1:window.HD2Air.factor(imp.speed32??imp.speed,q.releaseSpeed??u.reference);
    const direct={direct:true,ap,demo:u.demo,damage:u.damage*speed,durable:u.durable*speed};
    directID=imp.target.ref.p.tag;
-   if(imp.shield)imp.target.shield=Math.max(0,imp.target.shield-Math.floor(direct.damage));
+   if(imp.shield){
+    imp.target.shield=Math.max(0,imp.target.shield-Math.floor(direct.damage));
+    imp.target.shieldHits++
+   }
    else consume(ctx,imp.target,direct,pos,i+1,o,true)
   }
   const blast=q.blast||b;
@@ -220,7 +226,7 @@ function run(ctx,o,seed,limit=Infinity){
    if(q.delay)queued.push({at:mainAt,blast,pos,no:i+1});
    else burst(blast,pos,i+1,'主爆')
   }
-  hits.push({i:i+1,pos,base:imp.plane||base,directID,t:q.t,explosive:q.explosive!==false,missing:imp.missing,
+  hits.push({i:i+1,pos,base:imp.plane||base,directID,shieldHit:!!(directID&&imp.shield),t:q.t,explosive:q.explosive!==false,missing:imp.missing,
    ...(o.multi&&!orbital?{dir,flight:imp.flight,speed:imp.speed,flatTime:q.flightTime}:{}),
    ...(b.vulture?{mainAt,releaseSpeed:q.releaseSpeed,offset:[q.x,q.y],aimOffset:[q.aimX,q.aimY]}:{}),
    ...(orbital?{aim:base,dir,flight:imp.flight,speed:imp.speed,noSurface}:{}),...(b.advance?{advance:q.centerY}:{})})

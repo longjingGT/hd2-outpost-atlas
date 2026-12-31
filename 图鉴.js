@@ -1,5 +1,6 @@
 'use strict';
 const $=s=>document.getElementById(s), {rows,legend:L,choices}=ATLAS;
+L.ship[2]+=' 舰体 5000 HP，独立护盾 2500 HP。直击可能被护盾拦截，爆炸无视护盾，直接判定舰体。';
 // Pages 保留静态资源的原始字节。在线说明使用仓库的 Markdown 阅读页，离线继续使用相对路径。
 const onPages=location.hostname==='longjinggt.github.io'&&location.pathname.startsWith('/hd2-outpost-atlas/');
 const guideLink=path=>onPages?'https://github.com/longjingGT/hd2-outpost-atlas/blob/main/'+path:path;
