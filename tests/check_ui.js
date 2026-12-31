@@ -22,7 +22,7 @@ const web=vm.createContext({...context,window:{...context.window},document:{...c
 for(const f of ['索引数据.js','设施图层.js','图鉴.js'])vm.runInContext(read(f),web);
 assert.equal(vm.runInContext('current.code',web),'BH02');
 assert.equal(vm.runInContext('guideLink("图册说明.md")',web),'https://github.com/longjingGT/hd2-outpost-atlas/blob/main/图册说明.md');
-assert.equal(webElements.map.src,'底图/BH02.webp');
+assert.equal(webElements.map.src,'底图/BH02.webp?v=gun-1');
 vm.runInContext('viewer.close()',web);
 for(const [n,m] of Object.entries({'终结族':55,'机器人':59,'光能族':35,'附录':136,'全部':285})){run('nav("'+n+'")');assert.equal(run('matches.length'),m)}
 for(let [key,total] of [['cover',63],['ship',26],['boomer',18],['bile_titan',6]]){
@@ -54,9 +54,9 @@ for(let r of data){
   if(p.demo)assert.ok(elements.inspector.innerHTML.includes(p.demo))
  }
 }
-assert.equal(pt,5337);assert.equal(bugs,665);assert.equal(floor,3)
+assert.equal(pt,5345);assert.equal(bugs,665);assert.equal(floor,3)
 run('openMap("IM06")');let a=run('current.code');elements.next.onclick();elements.prev.onclick();assert.equal(run('current.code'),a)
-for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
+for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26],['加农炮台',7]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
 // 逐页核对原版缩略标志、主图号牌、图例和不同视窗的引线与遮挡。
 const icons=read('图标.css'),style=read('图册.css'),markup=read('index.html');
 assert.equal((icons.match(/data:image\/png;base64,/g)||[]).length,22);
@@ -65,7 +65,7 @@ assert(markup.includes('图标.css')&&!markup.includes('id="term"')&&!markup.inc
 run("nav('全部')");
 assert(!elements.tiles.innerHTML.includes('class="tiny '));
 const heads=run('badgePlan'),original=run('isLocator'),thumbs=run('pinPlan'),badge=run('ATLAS.badge');
-assert.equal(Object.keys(badge.cut).length,25);
+assert.equal(Object.keys(badge.cut).length,26);
 for(const [k,hole] of Object.entries(badge.cut)){
  assert(hole.startsWith('M')&&elements.cutSymbols.innerHTML.includes('id="unit-'+k+'"><path fill-rule="evenodd" d="'+badge.drop+hole+'"'),k);
  assert(elements.tiles.innerHTML.includes('href="#unit-'+k+'"'),k);
@@ -108,7 +108,7 @@ for(let r of data){
   }
  }
 }
-assert.equal(marked,951);assert.equal(anchored,951*sizes.length);
+assert.equal(marked,959);assert.equal(anchored,959*sizes.length);
 console.log('主图钉',marked,'锚点比较',anchored,'号牌交叠',crowds.length,crowds.slice(0,4),byWidth);
 assert.equal(crowds.length,0);
 run("openMap('L02')");assert.equal((elements.pins.innerHTML.match(/class="pin locator/g)||[]).length,14);

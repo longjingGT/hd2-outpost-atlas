@@ -32,7 +32,7 @@ function groupName(k){return L[k][1]}
 const count=(r,k)=>r.points.filter(p=>p.category===k).length;
 const mainPts=r=>r.points.filter(z=>kind(z)==='main');
 const posts=r=>count(r,'post')+(r.count.mg||0)+(r.count.hmg||0);
-const layerVersion=r=>onPages&&r.code.startsWith('I')?'?v=il-3':'';
+const layerVersion=r=>!onPages?'':r.count.cannon?'?v=gun-1':r.code.startsWith('I')?'?v=il-3':'';
 const media=(r,m)=>'底图/'+r.code+({file:'',ground:'-地表',opaque:'-上层'}[m])+'.webp'+layerVersion(r);
 function infoText(r){
  let p=count(r,'producer'),g=count(r,'gun'),a=count(r,'deco');

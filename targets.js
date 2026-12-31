@@ -18,6 +18,7 @@
     bulk: {"kind":"bulk","name":"巨型构筑者","hp":4000,"armor":5,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":true,"threshold":50,"stages":[50,60,250],"demoLOS":"none","zones":[{"name":"内部致命区","hp":400,"armor":4,"durability":1,"explosionMultiplier":1,"hpLOS":"always","explosionZone":true,"fatal":true,"toMain":0}],"radius":null,"zMin":-1.041,"zMax":23.805,"shape":{"type":"localBounds","min":[-7.322,-10.971,-1.041],"max":[7.322,10.972,23.805]}},
     hmg: {"kind":"hmg","name":"营地重机枪","hp":500,"armor":3,"durability":0,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":false,"threshold":null,"stages":null,"demoLOS":"unknown","zones":[{"name":"枪身","hp":500,"armor":3,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","explosionZone":true,"fatal":true,"toMain":1}],"radius":null,"zMin":-0.049,"zMax":1.99,"shape":{"type":"localBounds","min":[-0.592,-0.583,-0.049],"max":[0.592,1.549,1.99]}},
     assault: {"kind":"assault","name":"突击构筑者","hp":1500,"armor":5,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":true,"threshold":40,"stages":[40,null,250],"demoLOS":"none","zones":[{"name":"内部致命区","hp":400,"armor":4,"durability":1,"explosionMultiplier":1,"hpLOS":"always","explosionZone":true,"fatal":true,"toMain":0}],"radius":null,"zMin":-0.055,"zMax":5.916,"shape":{"type":"localBounds","min":[-3.41,-6.426,-0.055],"max":[3.41,4.825,5.916]}},
+    cannon: {"kind":"cannon","name":"加农炮台","hp":2100,"armor":5,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":false,"threshold":null,"stages":null,"demoLOS":"unknown","zones":[{"name":"后部散热口","hp":750,"armor":3,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","explosionZone":true,"fatal":true,"toMain":2}],"radius":null,"zMin":-0.118,"zMax":1.143,"shape":{"type":"localBounds","min":[-2.253,-1.98,-0.118],"max":[2.252,5.293,1.143]}},
     aa: {"kind":"aa","name":"防空炮台","hp":400,"armor":4,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":false,"threshold":null,"stages":null,"demoLOS":"unknown","zones":[{"name":"后部弱点","hp":400,"armor":3,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","explosionZone":true,"fatal":true,"toMain":1}],"radius":null,"zMin":0.029,"zMax":1.803,"shape":{"type":"localBounds","min":[-1.981,-1.55,0.029],"max":[1.96,4.342,1.803]}},
     bunker: {"kind":"bunker","name":"碉堡炮台","hp":400,"armor":4,"durability":1,"explosionMultiplier":1,"hpLOS":"falloff","directMultiplier":1,"usesHealth":true,"usesDemo":false,"threshold":null,"stages":null,"demoLOS":"unknown","zones":[{"name":"后部弱点","hp":400,"armor":3,"durability":1,"explosionMultiplier":1,"hpLOS":"always","explosionZone":true,"fatal":true,"toMain":1}],"radius":null,"zMin":-0.004,"zMax":1.257,"shape":{"type":"localBounds","min":[-1.312,-0.935,-0.004],"max":[1.293,2.949,1.257]}},
     detector: {"kind":"detector","name":"侦测塔","hp":null,"armor":null,"durability":null,"explosionMultiplier":null,"hpLOS":"unknown","directMultiplier":null,"usesHealth":false,"usesDemo":true,"threshold":50,"stages":[50,null,60],"demoLOS":"none","zones":[],"radius":null,"zMin":0.043,"zMax":20.794,"shape":{"type":"localBounds","min":[-5.355,-5.355,0.043],"max":[5.355,5.355,20.794]}},
@@ -32,7 +33,7 @@
   };
 
   // 无标记对象时按公开图号及页内数字图签查找。装饰、无编号站位均无此映射。
-  const legend = ["warrior","scavenger","spitter","hunter","stalker","boomer","hiveguard","bile_titan","mg","fab","phalanx","bulk","hmg","assault","aa","bunker","detector","ship","tesla","portal","gazer","city_mega_shrieker","shrieker","mechanical_bughole","mechanical_bughole_scavenger"];
+  const legend = ["warrior","scavenger","spitter","hunter","stalker","boomer","hiveguard","bile_titan","mg","fab","phalanx","bulk","hmg","assault","aa","bunker","detector","ship","tesla","portal","gazer","city_mega_shrieker","shrieker","mechanical_bughole","mechanical_bughole_scavenger","cannon"];
   const tags = {
     "S00": "a",
     "S01": "bbb",
@@ -116,10 +117,10 @@
     "BM02": "jimiii",
     "BM03": "jiiii",
     "BM04": "jjiimi",
-    "BM05": "jiii",
+    "BM05": "jiiiz",
     "BM06": "jjm",
     "BM07": "jii",
-    "BM08": "ji",
+    "BM08": "jiz",
     "BM09": "kkmiimi",
     "BM10": "jjiimii",
     "BM11": "lliii",
@@ -132,18 +133,18 @@
     "BM18": "lljj",
     "BM19": "jj",
     "BM20": "jjii",
-    "BH00": "jjjj",
+    "BH00": "jjjjz",
     "BH01": "kkkkiimi",
-    "BH02": "jnjnmiimii",
-    "BH03": "jjjimmiiii",
+    "BH02": "jnjnmiimiiz",
+    "BH03": "jjjimmiiiizz",
     "BH04": "llll",
-    "BH05": "jjjj",
+    "BH05": "jjjjz",
     "BH06": "lll",
     "BH07": "llljjji",
     "BH09": "lll",
     "BH10": "loi",
     "BF00": "jjjjjjpppppp",
-    "BF01": "jjjjjjmm",
+    "BF01": "jjjjjjmmz",
     "BF02": "jjjjkjppppppppppp",
     "BF03": "jjjjjjpppq",
     "IS00": "r",

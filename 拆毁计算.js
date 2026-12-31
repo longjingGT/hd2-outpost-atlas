@@ -22,7 +22,7 @@ function load(code){
  const entry={};
  entry.promise=new Promise((ok,fail)=>Object.assign(entry,{ok,fail}));
  loaders.set(code,entry);
- const tag=document.createElement('script');tag.src='地形/'+code+'.js'+(code.startsWith('I')?'?v=il-3':'');
+ const tag=document.createElement('script');tag.src='地形/'+code+'.js'+(code.startsWith('I')?'?v=il-3':code.startsWith('B')?'?v=gun-1':'');
  tag.onerror=()=>{entry.fail(Error('地形加载失败'));loaders.delete(code);tag.remove()};
  tag.onload=()=>{tag.remove();entry.done=true;for(const [k,q] of loaders)if(q.done&&loaders.size>6)loaders.delete(k)};
  document.head.appendChild(tag);
