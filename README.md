@@ -1,5 +1,9 @@
 # 哨站图鉴 · Helldivers 2 Outpost Atlas
 
+[打开拆毁模拟](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1#L02) · [体验轨道弹幕与舰位](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=380#L02) · [计算方法与限制](模拟说明.md)
+
+打开任意图页，选择「拆毁模拟」即可设置爆心或信标。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
+
 《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、5,282 个标记**。数据对应 PC 8.0.1 / Build 27243501。
 
 **[打开在线图鉴](https://longjinggt.github.io/hd2-outpost-atlas/)** · [下载完整图鉴（ZIP）](https://github.com/longjingGT/hd2-outpost-atlas/archive/refs/heads/main.zip) · [读图指南](图册说明.md) · [坐标表](数据/全部点位.csv) · [遭遇标记说明](数据/遭遇标记.md)

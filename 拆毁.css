@@ -1,0 +1,110 @@
+/* 拆毁模拟与原图鉴共用详情窗口。 */
+#simStart,#simToggle{display:inline-flex;align-items:center;gap:7px;background:#efe05c;color:#1c1b14;border:1px solid #ffee73;font-weight:700;font-size:14px;white-space:nowrap;padding:6px 15px;clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%)}
+#simStart:hover,#simToggle:hover{background:#fff6a8;color:#141515}#simToggle[aria-pressed=true]{background:#35352a;color:#fff499}
+.sim-on .info,.sim-on #pins,.sim-on #layers,.sim-on #hideall,.sim-on .tools>.fill{display:none}
+.sim-on .vbody{grid-template-columns:minmax(0,1fr) clamp(360px,29vw,438px)}
+.sim-on #viewport{background-color:#11171a}
+.sim-on #stage{isolation:isolate}
+#simMap{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#simMap>svg{display:block;width:100%;height:100%;font-family:Consolas,'Microsoft YaHei',sans-serif}
+#simMap text{paint-order:stroke;stroke:#161916;stroke-width:3;font-weight:bold}
+#simMap .ds-marker text{stroke:none;letter-spacing:-.3px}
+#simMap .ds-marker{pointer-events:visiblePainted}
+#dsOddsLegend{display:none}
+.sim-on #dsOddsLegend{display:flex;align-items:center;gap:9px;padding:5px 10px;border:1px solid #62707d77;background:#0e141bec;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:7;pointer-events:none;font-size:12px;color:#e3e6eb;white-space:nowrap}
+#dsOddsLegend span{display:flex;align-items:center;gap:4px;font:12px Consolas,monospace}
+#dsOddsLegend i{height:10px;width:12px;clip-path:polygon(0 0,76% 0,100% 25%,100% 100%,23% 100%,0 74%)}
+.ds-row[style] b{border-color:var(--rate);color:var(--rate)}.ds-row[style] span:last-child{color:var(--rate);font-weight:bold}
+@media(max-width:1080px){.sim-on #dsOddsLegend{font-size:11px;gap:6px;padding:4px 7px}#dsOddsLegend span{font-size:11px}}
+@media(max-width:500px){.sim-on #dsOddsLegend{font-size:10px;gap:4px;padding:4px 5px;top:5px}#dsOddsLegend span{font-size:10px;gap:2px}#dsOddsLegend i{width:8px;height:9px}.sim-on .dir{top:4px;left:4px;font-size:10px}.sim-on #zoom{right:4px;top:4px}}
+#dsHint{display:none}.sim-on #dsHint{display:flex;align-items:center;gap:10px;position:absolute;bottom:12px;right:12px;font-size:12px;pointer-events:none;background:#111517e8;border:1px solid #93958b66;color:#e3e4e2;padding:6px 10px}
+#dsHint b{color:#ffeb87}.ds-grad{background:linear-gradient(90deg,#1ca5b9,#ffd85b,#ff5b25);width:76px;height:9px}
+#simPanel{min-width:0;overflow-y:auto;scrollbar-gutter:stable;scrollbar-color:#5a5a52 #1d1f20;overscroll-behavior:contain;background:#1e2123;color:#f1f1ed;border-left:1px solid #7b7340;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.5}
+#simBar{display:flex;align-items:center;gap:12px;width:100%;flex-wrap:wrap;font-size:13px;line-height:1.4}
+#dsPosition{margin-left:auto;color:#c1cbd0;font:13px Consolas,'Microsoft YaHei',sans-serif}
+.ds-key{color:#e9e9dd;display:flex;align-items:center;gap:7px}.ds-key i{width:14px;height:14px;border:2px solid #ffde69;border-radius:100%;background:#fdd24a45}
+.ds-key i+i{border:1px dashed #f9be7a;background:#ff9a4133}
+.ds-key i:nth-child(3){border:2px dotted #73f5dc;background:none}
+#dsEdge{margin-top:4px;color:#80e1ce;border-top:1px solid #303739;padding-top:4px}
+.ds-limit{color:#b9c8c6}
+#dsShots{padding:8px 14px;border-block:1px solid #3c4244;background:#202427;font-size:12px}
+#dsReport{max-height:200px;overflow:auto;padding-right:4px}
+#dsReport div,#dsReport button{width:100%;display:grid;grid-template-columns:repeat(6,1fr);text-align:right;padding:5px 0;font:12px Consolas,'Microsoft YaHei',sans-serif;border-bottom:1px solid #383e3e}
+#dsReport div{position:sticky;top:0;background:#202427;color:#c1c9c7}
+#dsReport p{font-size:11px;color:#c1c9c7}
+.ds-head{position:sticky;top:0;z-index:5;padding:12px 14px 0;background:#1e2123}
+.ds-tabs{display:flex;gap:2px}
+.ds-tabs button{flex:1;background:#2b2f31;border:none;border-bottom:2px solid #4a4f4d;padding:9px;font-size:14px;font-weight:bold;color:#c4cccb}
+.ds-tabs button[aria-pressed=true]{border-color:#fce471;color:#ffed86;background:#383829}
+.ds-tabs.small button{padding:5px 12px;font-size:13px;white-space:nowrap}
+.ds-setup{padding:12px 14px 10px}
+.ds-line,.ds-wrap,#dsFocus>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ds-wrap{flex-wrap:wrap;justify-content:flex-start;gap:6px 15px}
+#simPanel :is(input[type=number],select){border:1px solid #505654;border-radius:2px;background:#15181a;min-width:0;padding:6px;color:#f3f4ef}
+#simPanel select{flex:1;font-size:13px}#simPanel #dsPreset{font-size:15px;font-weight:bold;padding:8px}
+.ds-alt{color:#ffe975;white-space:nowrap;padding:6px 10px;background:#37372c;border:1px solid #776f48}
+.ds-link{color:#f7e483;border-bottom:1px solid #6a644d;white-space:nowrap;font-size:12px}
+.ds-params{display:grid;grid-template-columns:1.6fr 1fr .9fr 1.1fr;gap:6px;padding:12px 0}
+.ds-params div{border-left:2px solid #565d58;padding-left:9px}
+.ds-params small,.ds-tip,#dsOutcome small{font-size:12px;color:#b0bdbc}
+.ds-params b{display:block;font:600 16px/1.4 'Segoe UI',sans-serif}
+.ds-params div:first-child{border-color:#ffde67}.ds-params div:first-child b{color:#ffe684}
+.ds-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+.ds-custom,.ds-strike,.ds-more[open]{display:grid;gap:10px;padding:10px 0}
+.ds-field{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;color:#cad2d1;font-size:12px}
+.ds-field span{white-space:nowrap}.ds-field input{width:52%;flex:1;font:14px Consolas,sans-serif;text-align:right}
+.ds-line>.ds-field{flex:1.6}#simPanel :disabled{opacity:.47}
+#simPanel input[type=range]{width:0;min-width:22px;flex:1;accent-color:#efdc68;cursor:pointer;height:15px}
+.ds-check{display:inline-flex;align-items:center;gap:5px;color:#d9dfdd;white-space:nowrap;font-size:12px;cursor:pointer}.ds-check input{width:15px;height:15px;margin:0;accent-color:#fce570}
+.ds-more{margin-top:10px;padding-top:8px;border-top:1px solid #424847}
+.ds-more summary{color:#ccdbda;cursor:pointer;font-size:12px}
+.ds-more p{margin:0;color:#abb6b8;font-size:12px}
+#dsWarning:not(:empty){margin-top:8px;padding:6px 9px;background:#60462957;border-left:2px solid #e3a358;color:#ffd798;font-size:12px}
+#dsOutcome{background:#33342b;border-block:1px solid #57583f;padding:10px 14px}
+#dsOutcome b{font-size:14px}#dsOutcome em{font:700 24px/1.2 'Segoe UI',sans-serif;color:#ffec77;vertical-align:middle}
+.ds-avg{display:flex;justify-content:space-between;color:#d0d3c7;font-size:12px;margin-top:7px;gap:6px}
+.ds-avg b{color:#ffed91}
+#dsFocus{background:#171a1d;border-bottom:1px solid #3b4142;padding:10px 14px;color:#b4c2c2;font-size:12px;line-height:1.8}
+#dsFocus strong{color:#f6f5eb;font-size:14px}.ds-metric{color:#a8e7cf}
+#dsList{padding:4px 14px}
+.ds-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 74px 68px;gap:4px;align-items:center;padding:8px 0;text-align:right;border-bottom:1px solid #34393a;font-size:13px}
+.ds-row span:first-child{display:flex;align-items:center;gap:6px;min-width:0;text-align:left}
+.ds-row b{font:600 13px Consolas,monospace;border:1px solid #4c5456;color:var(--ds);background:#15191b;padding:2px 4px}
+.ds-row span:nth-child(2){color:var(--ds);font-size:12px}.ds-row.picked{background:#39392a}.ds-row:hover{background:#383b36}
+.ds-label{font-size:12px;color:#aab5b7}.ds-label:hover{background:none}
+.ds-tip{line-height:1.7;padding:10px 14px 18px}
+#dsDegrees{width:38px;color:#f5df6f;text-align:right}
+.ds-profile{display:grid;gap:8px;padding:0 0 2px}.ds-profile .ds-wrap{gap:7px 12px}.ds-profile .ds-wrap span,.ds-caption{font-size:12px;line-height:1.55;color:#b4c1c1}
+.ds-rotation{gap:6px}.ds-rotation input[type=number]{width:54px;font:13px Consolas,monospace}
+.ds-rotation+.ds-caption{margin-top:-6px}
+#dsBridge{display:grid;gap:8px;background:#182124;padding:10px;border-left:2px solid #79cfc7;min-width:0}
+#dsBridgeInfo,#dsFlight{font-size:12px;color:#99d9d2}
+#dsBridge>.ds-line:first-child label{font-size:13px;font-weight:bold}
+.ds-slots,.ds-jog{gap:5px}
+.ds-slots button:not(.ds-link),.ds-jog button{min-height:27px;flex:1;padding:3px 2px;border:1px solid #4c6264;background:#1e292b;color:#e7eeed;font-size:12px}
+.ds-jog button{font-size:11px}.ds-slots button[aria-pressed=true],.ds-slots button:not(.ds-link):hover,.ds-jog button:hover{background:#334c49;color:#b1f4ea;border-color:#86cfc4}
+.ds-slots button.ds-link{margin-left:6px;color:#a5eae2;border-bottom-color:#46716f}
+.ds-helm{display:grid;grid-template-columns:minmax(100px,40%) minmax(0,1fr);align-items:center;gap:10px}
+#dsRadar{background:#101819;cursor:crosshair;touch-action:none;user-select:none;aspect-ratio:1;max-height:150px;border:1px solid #3e5352}
+#dsRadar svg{display:block;width:100%;height:100%;pointer-events:none}
+.ds-xyz{display:grid;gap:6px}.ds-xyz .ds-field input{width:60%}
+#dsBridge>.ds-field input{max-width:87px}
+#dsBridge+.ds-line{min-width:0}
+.ds-params{grid-template-columns:1.8fr .95fr .8fr 1fr}
+#dsReport .ds-orbrow{grid-template-columns:25px repeat(5,minmax(0,1fr)) 35px}
+@media(max-width:1030px){#dsBridge{padding:8px}#dsBridgeInfo,#dsFlight{font-size:11px}.ds-rotation input[type=number]{width:48px}.ds-profile .ds-tabs.small button{padding:5px 8px}}
+@media(max-width:440px){.ds-strike,.ds-profile{gap:7px}#dsBridge .ds-line{flex-wrap:wrap}#dsBridge .ds-xyz input{font-size:13px}.ds-params div{padding-left:6px}#dsBridge .ds-jog button{white-space:nowrap}}
+@media(max-width:1030px){.sim-on .vbody{grid-template-columns:minmax(0,1fr) 335px}.sim-on #dsHint{font-size:11px;bottom:51px}.sim-on #simBar{gap:7px}.sim-on #dsPosition{font-size:12px}.ds-params{gap:1px}.ds-params b{font-size:14px}}
+@media(max-width:760px){
+ .sim-on .vbody{display:flex;flex-direction:column;overflow:hidden}
+ .sim-on .mapwrap{min-height:0;flex:0 0 49%;height:auto}
+ .sim-on .vfoot:has(#roofs:empty){display:none}
+ #simPanel{flex:1;border-left:0;border-top:1px solid #7b7340;min-height:0;scrollbar-gutter:auto}
+ .sim-on .tools{min-height:34px;padding:4px 8px}
+ #simBar .ds-tabs.small button{padding:4px 6px;font-size:11px}#simBar button[data-act=center]{display:none}
+ .sim-on #dsPosition{font-size:10px;line-height:1.1}.sim-on #dsHint{font-size:10px;bottom:6px;right:5px;padding:4px;gap:3px}.sim-on #scale{font-size:10px;bottom:6px;left:5px;padding:4px;gap:4px}.sim-on #bar{max-width:none}.sim-on #simBar .ds-key{font-size:11px;gap:4px}.sim-on .ds-key i{width:10px;height:10px}
+ .vtop #series,.sim-on .vtop a{display:none}.vtop #detailTitle{flex:1;font-size:12px}.vtop #detailTitle .native{display:none}.vtop #simToggle,#simStart{font-size:12px;padding:5px 8px}.vtop #simToggle svg{display:none}
+ .ds-head{padding-top:6px}.ds-setup{padding:8px 12px}.ds-params{padding:8px 0}.ds-tabs button{padding:6px}
+}
+@media(max-width:440px){.sim-on #dsHint{max-width:62%;font-size:0}.sim-on #dsHint b{font-size:11px}.sim-on #dsHint:has(.ds-grad){max-width:58%;font-size:10px}.ds-grad{width:24px}.vtop{gap:3px}.vtop #detailTitle{font-size:0}.vtop #detailTitle .titleid{font-size:14px}.ds-row{grid-template-columns:minmax(0,1fr) 68px 60px}.summary{gap:3px}}
+@media(max-height:540px)and (max-width:760px){.sim-on .mapwrap{flex-basis:44%}.sim-on #dsHint,.sim-on .vfoot{display:none}}

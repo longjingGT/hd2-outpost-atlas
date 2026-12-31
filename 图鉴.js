@@ -265,11 +265,11 @@ function openMap(code){
  $('facts').innerHTML='<div class="tally">'+[[count(r,'producer'),'生产 / 事件'],[posts(r),r.main?'岗位':'任务位置'],[r.budget||'—','N10 点数']].map(([z,n])=>'<span><b>'+z+'</b>'+n+'</span>').join('')+'</div>';
  $('prev').disabled=$('next').disabled=matches.length<2;
  $('tooltip').hidden=true;$('meterPos').textContent='局部坐标 · 米';$('panel').scrollTop=0;
- updateImage();if(!viewer.open)viewer.showModal();port.parentElement.parentElement.scrollTop=0;pointers.clear();updateTools();panel();fit();requestAnimationFrame(fit)
+ updateImage();if(!viewer.open)viewer.showModal();port.parentElement.parentElement.scrollTop=0;pointers.clear();updateTools();panel();fit();requestAnimationFrame(fit);window.OutpostDemo?.change()
 }
 function step(i){if(matches.length)openMap(matches[(matches.indexOf(current)+i+matches.length)%matches.length].code)}
 $('back').onclick=()=>viewer.close();$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-viewer.onclose=()=>{current=null;try{history.replaceState(null,'',location.href.split('#')[0])}catch{}};
+viewer.onclose=()=>{window.OutpostDemo?.close();current=null;try{history.replaceState(null,'',location.href.split('#')[0])}catch{}};
 function updateTools(){
  const list=Object.keys(layers).filter(l=>current.points.some(p=>kind(p)===l));
  const items=maps3[current.code];
@@ -293,7 +293,7 @@ function applyBox(){
  stage.style.cssText='width:'+w+'px;height:'+h+'px;transform:translate('+box.x+'px,'+box.y+'px)';
  const mpp=current.vp[2]*box.s;
  const n=[.1,.2,.5,1,2,5,10,20,25,50,100,200,500].filter(q=>q*mpp<=105).pop()||.1;
- $('bar').style.width=(mpp*n)+'px';$('meters').textContent=n+' m';port.style.cursor=box.s>box.fit?'grab':'crosshair';
+ $('bar').style.width=(mpp*n)+'px';$('meters').textContent=n+' m';port.style.cursor=box.s>box.fit?'grab':'crosshair';window.OutpostDemo?.redraw()
 }
 function zoom(f,x=port.clientWidth/2,y=port.clientHeight/2){
  let ns=Math.max(box.fit,Math.min(box.fit*8,box.s*f)),t=ns/box.s;box.x=x+(box.x-x)*t;box.y=y+(box.y-y)*t;box.s=ns;applyBox();pins()
