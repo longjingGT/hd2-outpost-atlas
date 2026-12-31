@@ -44,6 +44,9 @@ dialog::backdrop{background:#090909db}body:has(dialog[open]){overflow:hidden}.vi
 .site-info{margin-top:6px;color:#ede5cb}
 #focusSite{border-bottom:1px solid #978342;color:var(--gold);margin-left:4px}
 .pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;display:grid;place-items:center;z-index:3;background:var(--c);border:2px solid #121211;border-radius:50%;color:#111;font:bold 12px Arial;width:24px;height:24px;box-shadow:0 1px 4px #000b}
+.pin.objective{width:var(--egg);height:calc(var(--egg)*1.24);min-width:0;border:1.5px solid #35251b;border-radius:55% 55% 46% 46% / 65% 65% 37% 37%;background:radial-gradient(ellipse at 37% 28%,#fff5cc 6%,var(--c) 28%,#bd712c 88%);box-shadow:0 0 0 1px #f9d27f9c,0 1px 4px #101419;padding:0}
+.pin.objective span{display:none;position:absolute;top:-21px;left:50%;transform:translateX(-50%);padding:1px 4px;background:#171a1d;color:#fff0a6;font:bold 13px Consolas,monospace;pointer-events:none}
+.pin.objective.selected span,.pin.objective:focus-visible span{display:block}
 .pin.gun{border-radius:3px}.pin.minor{border-radius:2px;width:13px;height:13px;z-index:2}.pin.post{height:12px;width:12px;border-color:#fff;background:#161719aa;z-index:2}
 .pin.mine{width:12px;height:12px;border-radius:0;transform:translate(-50%,-50%) rotate(45deg);z-index:1}
 .pin.other,.pin.deco{width:11px;height:11px;border-radius:2px;z-index:1}.pin.deco{background:#121212;border-color:#bbb;border-radius:50%}
@@ -66,6 +69,8 @@ dialog::backdrop{background:#090909db}body:has(dialog[open]){overflow:hidden}.vi
 .dot.key-pin{background:none;flex:none}
 .mini-cut{width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
 .pin.locator{display:block;z-index:4;transform:none;overflow:visible;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0}
+.pin.locator.variant .rim{stroke-dasharray:4 2;stroke:#f8daa6;stroke-width:2.3}
+.leg .numbers button.candidate{border-bottom-style:dashed}
 .pin.locator svg{display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
 .pin.locator:hover,.pin.locator:focus-visible,.pin.locator.selected{outline:0;box-shadow:none;z-index:7}
 .pin.locator:hover .rim,.pin.locator:focus-visible .rim{stroke:#f1f0e3;stroke-width:3.4}

@@ -22,7 +22,7 @@ function load(code){
  const entry={};
  entry.promise=new Promise((ok,fail)=>Object.assign(entry,{ok,fail}));
  loaders.set(code,entry);
- const tag=document.createElement('script');tag.src='地形/'+code+'.js'+(code.startsWith('I')?'?v=il-3':code.startsWith('B')?'?v=gun-1':'');
+ const tag=document.createElement('script');tag.src='地形/'+code+'.js'+(code.startsWith('I')?'?v=il-3':'?v=sites-2');
  tag.onerror=()=>{entry.fail(Error('地形加载失败'));loaders.delete(code);tag.remove()};
  tag.onload=()=>{tag.remove();entry.done=true;for(const [k,q] of loaders)if(q.done&&loaders.size>6)loaders.delete(k)};
  document.head.appendChild(tag);
@@ -124,7 +124,7 @@ function prepare(row,data){
  }
  const targets=[];
  for(const p of row.points){
-  if(!['producer','gun'].includes(p.category)||!p.tag)continue;
+  if(!['producer','gun','objective'].includes(p.category)||!p.tag)continue;
   const spec=T.resolve(row.code,p.tag,p);
   if(!spec)continue;
   const body=solid(p.p,data?.shapes[p.slot]),shield=solid(p.p,data?.shapes['s'+p.slot]);

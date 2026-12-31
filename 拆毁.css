@@ -73,9 +73,10 @@
 .ds-more summary{color:#ccdbda;cursor:pointer;font-size:12px}
 .ds-more p{margin:0;color:#abb6b8;font-size:12px}
 #dsWarning:not(:empty){margin-top:8px;padding:6px 9px;background:#60462957;border-left:2px solid #e3a358;color:#ffd798;font-size:12px}
-#dsScope{background:#292d2d;padding:8px 14px 9px;border-bottom:1px solid #404545;font-size:13px}
-#dsScope summary{cursor:pointer;color:#dfdfd6}
-#dsScope summary b{float:right;color:#ffe77e;font-size:12px}
+#dsGuns .ds-tip{padding:4px 0 0}#dsGuns input{accent-color:#ebbb65}
+#dsGuns,#dsScope{background:#292d2d;padding:8px 14px 9px;border-bottom:1px solid #404545;font-size:13px}
+#dsGuns summary,#dsScope summary{cursor:pointer;color:#dfdfd6}
+#dsGuns summary b,#dsScope summary b{float:right;color:#ffe77e;font-size:12px}
 .ds-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:12px 0}
 .ds-types span{font:12px Consolas,monospace;color:#a8b7bb}
 .ds-types label:has(:disabled){opacity:.5}

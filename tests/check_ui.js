@@ -54,9 +54,9 @@ for(let r of data){
   if(p.demo)assert.ok(elements.inspector.innerHTML.includes(p.demo))
  }
 }
-assert.equal(pt,5345);assert.equal(bugs,665);assert.equal(floor,3)
+assert.equal(pt,6188);assert.equal(bugs,665);assert.equal(floor,3)
 run('openMap("IM06")');let a=run('current.code');elements.next.onclick();elements.prev.onclick();assert.equal(run('current.code'),a)
-for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26],['加农炮台',7]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
+for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26],['加农炮台',10],['摧毁虫卵',21]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
 // 逐页核对原版缩略标志、主图号牌、图例和不同视窗的引线与遮挡。
 const icons=read('图标.css'),style=read('图册.css'),markup=read('index.html');
 assert.equal((icons.match(/data:image\/png;base64,/g)||[]).length,22);
@@ -79,7 +79,8 @@ for(let r of data){
  const pins=elements.pins.innerHTML;
  assert.equal((pins.match(/class="pin locator/g)||[]).length,refs.length,r.code);
  assert.equal((pins.match(/fill-rule="evenodd"/g)||[]).length,refs.length,r.code);
- assert.equal((elements.panel.innerHTML.match(/aria-pressed="false"/g)||[]).length,refs.length,r.code);
+ assert.equal((elements.panel.innerHTML.match(/aria-pressed="false"/g)||[]).length,refs.length+(r.count.egg||0),r.code);
+ assert.equal((pins.match(/class="pin objective/g)||[]).length,r.count.egg||0,r.code);
  for(const p of refs){
   assert(pins.includes('data-tag="'+p.tag+'"')&&pins.includes('d="'+badge.digits[p.tag]+'"'),r.code);
   assert(pins.includes('d="'+badge.body+badge.cut[p.kind]+'"'),p.kind);
@@ -108,7 +109,7 @@ for(let r of data){
   }
  }
 }
-assert.equal(marked,959);assert.equal(anchored,959*sizes.length);
+assert.equal(marked,977);assert.equal(anchored,977*sizes.length);
 console.log('主图钉',marked,'锚点比较',anchored,'号牌交叠',crowds.length,crowds.slice(0,4),byWidth);
 assert.equal(crowds.length,0);
 run("openMap('L02')");assert.equal((elements.pins.innerHTML.match(/class="pin locator/g)||[]).length,14);

@@ -12,6 +12,8 @@ let rim=null;
 let enabled=false,ctx=null,token=0,timer=0,clock=0,drag=null,press=null,choice=-1,view='sample',stepAt=Infinity,last=null,summary=null,texture='',renderedScale=0;
 let single=B.presets[0],salvo=S.presets[0],custom={...single,id:'user',name:'自定义爆炸'};
 const o={x:0,y:0,z:0,absolute:false,surface:'floor',hp:100,terrain:true,obstacles:true,model:true,shield:true,shieldHp:null,direct:true,heading:0,seed:42,rounds:128,multi:false,dt:1/60,...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0};
+let templateTargets=[],absent=new Set();
+const scopeDefault=()=>ctx?.row.hatchery?['egg']:['producer'];
 const selected=()=>o.multi?S.configure(salvo,o):single;
 function plan(){
  const blast=selected(),a=o.heading*Math.PI/180;
@@ -61,10 +63,10 @@ async function change(){
  let data=null;
  try{data=await E.load(row.code)}catch(e){console.warn('本页降级为平面点位',e)}
  if(!enabled||seq!==token)return;
- ctx=E.prepare(row,data);
+ ctx=E.prepare(row,data);templateTargets=ctx.targets;absent=new Set();
  const [x,y]=row.vp;
- o.kinds=['producer'];o.scopeOpen=false;
- const point=ctx.targets.filter(t=>t.p.category==='producer').sort((a,b)=>Math.hypot(a.p.p[0]-x,a.p.p[1]-y)-Math.hypot(b.p.p[0]-x,b.p.p[1]-y))[0];
+ o.kinds=scopeDefault();o.scopeOpen=false;
+ const point=ctx.targets.filter(t=>E.included(t,o)).sort((a,b)=>Math.hypot(a.p.p[0]-x,a.p.p[1]-y)-Math.hypot(b.p.p[0]-x,b.p.p[1]-y))[0];
  const pos=sel?.p||point?.p.p||row.vp;
  o.x=pos[0];o.y=pos[1];o.z=0;o.absolute=false;
  if(!ctx.valid)o.terrain=false;
@@ -184,6 +186,13 @@ function fleetMarks(xy,x0,y0,w,h,labels,dots,path,circle,caption){
   }
  }
 }
+function branchPanel(){
+ const choices=templateTargets.filter(t=>t.p.variant);
+ if(!choices.length)return '';
+ return '<details id="dsGuns" '+(o.gunsOpen?'open':'')+'><summary>本局候选炮位 <b>在场 '+(choices.length-absent.size)+' / '+choices.length+'</b></summary>'+
+  '<div class="ds-tip">按当前假定计算。取消的炮位不拦截来弹、不计拆毁。下方「统计类别」决定展示哪些目标。</div>'+
+  '<div class="ds-types">'+choices.map(({p})=>'<label class="ds-check"><input type="checkbox" data-present="'+p.tag+'" '+(absent.has(p.tag)?'':'checked')+'>'+p.tag+' '+p.name+'</label>').join('')+'</div></details>'
+}
 function scopeOptions(){
  if(!ctx.targets.length)return '';
  const types=new Map([['producer',{label:'出兵建筑',n:0}]]);
@@ -196,7 +205,7 @@ function scopeOptions(){
  const label=!names.length?'未选中目标':names.length===1?names[0]:names.length===types.size?'全部类别':names.length+' 类已选';
  return '<details id="dsScope" '+(o.scopeOpen?'open':'')+'><summary>统计类别 <b>'+label+'</b></summary>'+
  '<div class="ds-types">'+[...types].map(([k,t])=>'<label class="ds-check"><input type="checkbox" data-kind="'+k+'" '+(o.kinds.includes(k)&&t.n?'checked ':'')+(t.n?'':'disabled')+'>'+t.label+' <span>'+t.n+'</span></label>').join('')+'</div>'+
- '<div class="ds-line"><button data-act="producers" class="ds-link">仅出兵建筑</button><button data-act="allKinds" class="ds-link">全选</button></div></details>'
+ '<div class="ds-line">'+(ctx.row.hatchery?'<button data-act="eggs" class="ds-link">仅虫卵</button>':'')+'<button data-act="producers" class="ds-link">仅出兵建筑</button><button data-act="allKinds" class="ds-link">全选</button></div></details>'
 }
 function selectScope(kinds){
  choice=-1;o.kinds=kinds;o.scopeOpen=true;
@@ -234,7 +243,7 @@ function ui(){
  (multi&&p.width?'<div class="ds-line"><span>调度步长</span><select id="dsDt" aria-label="调度步长">'+[30,60,100,120].map(v=>'<option value="'+v+'" '+(Math.round(1/o.dt)===v?'selected':'')+'>1 / '+v+' 秒</option>').join('')+'</select></div>':'')+
  '<p>高度采用局部米制坐标。模型测距取近似外壳最近处，关闭后按图钉。初始血量只影响血量判定。</p></details>'+
  '<div id="dsWarning" role="status"></div></div>'+
- '<div id="dsOutcome" aria-live="polite"></div>'+scopeOptions()+'<div id="dsFocus"></div><details id="dsShots" hidden><summary>逐发落点与接触</summary><div id="dsReport"></div></details><div id="dsList"></div>'+
+ '<div id="dsOutcome" aria-live="polite"></div>'+branchPanel()+scopeOptions()+'<div id="dsFocus"></div><details id="dsShots" hidden><summary>逐发落点与接触</summary><div id="dsReport"></div></details><div id="dsList"></div>'+
  '<div class="ds-tip">'+(multi?p.note:'仅计算主爆一次。'+(p.huge?'巨型爆炸按 1 − t² 衰减。':'普通爆炸按 1 − √t 衰减。')+'拆毁逐笔比较，伤害按穿甲和耐久结算。')+
  '<br>设施结论为条件估算。'+(multi?'同轮累计扣血，跨轮重置。':'')+'<a href="'+guideLink('模拟说明.md')+'" target="_blank" rel="noopener">查看计算依据 ↗</a></div>';
  dock.querySelector('.ds-more').ontoggle=e=>{if(e.target.isConnected)o.more=e.target.open};
@@ -260,6 +269,8 @@ function calculate(){
  const miss=last.hits.filter(v=>v.missing||v.noSurface).length;
  $('dsPosition').textContent=(o.multi?'信标':'爆心')+'   X '+fmt(settings.x)+'   Y '+fmt(settings.y)+(o.terrain?'   Z '+fmt(last.z):'   平面')+' m';
  const warn=[];
+ if(ctx.row.hatchery)warn.push('模板卵位 '+ctx.row.count.egg+' 枚。按单卵估算，不换算实际任务进度。');
+ if(ctx.row.branchGuns)warn.push('炮位按下方在场设置估算，不代表每局必出。');
  if(ctx.row.code==='IH09')warn.push('08 号凝视者与 04 号穿梭舰重叠。按两者在场估算，实际启用情况待确认。');
  $('dsShots').hidden=!o.multi;
  if(o.multi){
@@ -373,8 +384,10 @@ function show(){
  const a=summary,done=a&&a.n===a.rounds;
  const filtered=last.states.filter(t=>E.included(t.ref,o));
  const caution=done&&a.doubt.some((v,i)=>v&&E.included(ctx.targets[i],o));
+ const eggs=ctx.row.hatchery&&o.kinds.includes('egg')?last.states.filter(st=>st.ref.p.kind==='egg'):[];
  const ratios=a&&filtered.length?(done?'<div class="ds-avg"><span>至少一处 <b>'+pct(a.any,a.n)+'</b></span><span>全部 <b>'+pct(a.all,a.n)+'</b></span><span>平均 <b>'+fmt(a.total/a.n,2)+'</b></span></div>':'<small>正在复算 '+a.n+' 轮…</small>'):'';
- $('dsOutcome').innerHTML='<div class="ds-line"><b>预计拆毁　<em>'+filtered.filter(x=>x.dead).length+'</em> / '+filtered.length+'</b><small>'+(a?(salvo.estimated?'条件抽样':'整轮抽样')+' · '+a.n+' 轮':o.multi?'固定序列 · '+last.total+' 发':'单次主爆')+'</small></div>'+ratios+
+ $('dsOutcome').innerHTML='<div class="ds-line"><b>'+(eggs.length&&o.kinds.length===1?'预计毁卵':'预计拆毁')+'　<em>'+filtered.filter(x=>x.dead).length+'</em> / '+filtered.length+'</b><small>'+(a?(salvo.estimated?'条件抽样':'整轮抽样')+' · '+a.n+' 轮':o.multi?'固定序列 · '+last.total+' 发':'单次主爆')+'</small></div>'+ratios+
+  (eggs.length&&o.kinds.length>1?'<small>其中虫卵 '+eggs.filter(s=>s.dead).length+' / '+eggs.length+'</small>':'')+
   (caution?'<small>部分目标的拆毁门槛待定，统计给出已知条件下的下限。</small>':'')+
   (done&&a.miss?'<small>图外或缺少高程的落点占 '+pct(a.miss,a.shots)+'，沿用参考平面。</small>':'');
  rim=null;
@@ -489,7 +502,12 @@ function draw(){
     labels.push(path('M'+bx+' '+by+'L'+ex+' '+ey,cl,1.6,'4 3'),circle(ex,ey,3,'#18201c',cl))
    }
   }
-  const r=heat?18:11;
+  if(p.kind==='egg'&&i!==choice){
+   const size=clamp(m*.53,3,9);
+   labels.push('<g class="ds-marker ds-egg" data-tag="'+p.tag+'" data-rate="'+(ready?pct(a.counts[i],a.n):'')+'"><title>'+p.tag+' 虫卵 · '+result(st)+(ready?' · '+pct(a.counts[i],a.n):'')+'</title><ellipse cx="'+x+'" cy="'+y+'" rx="'+size+'" ry="'+(size*1.23)+'" fill="'+cl+'" stroke="'+(st.dead?'#ffe672':'#0d1418')+'" stroke-width="1.4"/>'+(st.dead?path('M'+(x-size*.5)+' '+y+'l'+size*.4+' '+size*.42+' '+size*.66+' '+(-size*.84),'#111718',1.25):'')+'</g>');
+   return
+  }
+  const r=heat?18:p.kind==='egg'?15:11;
   let dx=x,dy=y;
   for(let j=0;j<66;j++){
    const rad=j===0?0:25+Math.floor((j-1)/13)*15,ang=j*2.4;
@@ -546,6 +564,7 @@ window.addEventListener('pointercancel',()=>{press=drag=null});
 function action(e){
  const btn=e.target.closest('[data-act]');if(!ctx||!btn)return;
  const a=btn.dataset.act,i=+btn.dataset.index;
+ if(a==='eggs'){selectScope(['egg']);return}
  if(a==='producers'){selectScope(['producer']);return}
  if(a==='allKinds'){selectScope([...new Set(ctx.targets.map(E.category))]);return}
  if(a==='limit'){stepAt=i;view='sample';bar.querySelectorAll('[data-act]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.act==='sample')));calculate();return}
@@ -567,7 +586,8 @@ function action(e){
  }
  if(a==='reset'){
   choice=-1;view='sample';
-  Object.assign(o,{midStrip:false,kinds:['producer'],scopeOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:true,shieldHp:null,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
+  absent.clear();ctx.targets=templateTargets;
+  Object.assign(o,{midStrip:false,kinds:scopeDefault(),scopeOpen:false,gunsOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:true,shieldHp:null,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
  }
  if(a==='copy'){custom={...single,id:'user',name:'自定义爆炸'};o.sync=custom.damage===custom.durable;single=custom}
  if(a==='single'||a==='salvo'){o.multi=a==='salvo';view='sample'}
@@ -611,6 +631,12 @@ dock.oninput=e=>{
 dock.onchange=e=>{
  const el=e.target,k=el.dataset.key,n=el.dataset.num;
  if(k==='aimMarks'){o.aimMarks=el.checked;stripInfo();return}
+ if(el.dataset.present){
+  const tag=el.dataset.present;
+  el.checked?absent.delete(tag):absent.add(tag);
+  ctx.targets=templateTargets.filter(t=>!absent.has(t.p.tag));choice=-1;o.gunsOpen=true;
+  uiAgain();return
+ }
  if(el.dataset.kind){
   const keys=[...dock.querySelectorAll('#dsScope input:checked')].map(t=>t.dataset.kind);
   selectScope(keys);dock.querySelector('#dsScope [data-kind="'+el.dataset.kind+'"]')?.focus({preventScroll:true});return

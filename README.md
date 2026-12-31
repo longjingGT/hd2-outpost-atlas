@@ -2,9 +2,11 @@
 
 [打开拆毁模拟](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1#L02) · [体验轨道弹幕与舰位](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=380#L02) · [计算方法与限制](模拟说明.md)
 
-试用[秃鹫 200KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture200#L02) 和 [秃鹫 500KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture500#L02) 两项预留配置。拖动黄箭头即可调整方向。「预计拆毁」默认只统计出兵建筑，可展开选择其他类别。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
+试用[秃鹫 200KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture200#L02) 和 [秃鹫 500KG](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1&strike=vulture500#L02) 两项预留配置。拖动黄箭头即可调整方向。「预计拆毁」在摧毁虫卵任务默认统计虫卵，其他地图默认统计出兵建筑，可展开选择其他类别。可抽样的战备按整轮拆毁率为设施着色，黄色勾表示本轮已拆。结果来自给定条件下的模型估算。
 
-《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、5,345 个标记**。数据对应 PC 8.0.1 / Build 27243501。
+《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、6,188 个标记**。数据对应 PC 8.0.1 / Build 27243501。
+
+[摧毁虫卵 · 21 张任务图](https://longjinggt.github.io/hd2-outpost-atlas/?task=eggs)　·　[堡垒 BF02](https://longjinggt.github.io/hd2-outpost-atlas/#BF02)　·　[堡垒候选炮位](数据/堡垒候选炮位.csv)
 
 **[打开在线图鉴](https://longjinggt.github.io/hd2-outpost-atlas/)** · [下载完整图鉴（ZIP）](https://github.com/longjingGT/hd2-outpost-atlas/archive/refs/heads/main.zip) · [读图指南](图册说明.md) · [坐标表](数据/全部点位.csv) · [遭遇标记说明](数据/遭遇标记.md)
 
