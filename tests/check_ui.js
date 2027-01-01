@@ -14,15 +14,33 @@ for(const t of read('index.html').matchAll(/ id="(.+?)"/g))elements[t[1]]=new El
 const context=vm.createContext({document:{querySelectorAll:()=>[],getElementById:k=>elements[k]},window:{scrollTo(){},addEventListener(k,fn){this[k]=fn}},history:{replaceState(){}},location:{href:'',hash:''},ResizeObserver:class{observe(){}},requestAnimationFrame:fn=>fn()});
 for(let name of ['pointFilter','deselect','focusSite'])elements[name]=new Elem()
 const run=t=>vm.runInContext(t,context);
-run(read('索引数据.js'));run(read('设施图层.js'));run(read('图鉴.js'));
+run(read('索引数据.js'));run(read('设施图层.js'));run(read('炮位.js'));run(read('图鉴.js'));
 assert.equal(run('guideLink("图册说明.md")'),'图册说明.md');
 assert.equal(run('matches.length'),285);
 const webElements=Object.fromEntries(Object.keys(elements).map(id=>[id,new Elem()]));
 const web=vm.createContext({...context,window:{...context.window},document:{...context.document,getElementById:id=>webElements[id]},location:{hostname:'longjinggt.github.io',pathname:'/hd2-outpost-atlas/',hash:'#BH02',href:'https://longjinggt.github.io/hd2-outpost-atlas/#BH02'}});
-for(const f of ['索引数据.js','设施图层.js','图鉴.js'])vm.runInContext(read(f),web);
+for(const f of ['索引数据.js','设施图层.js','炮位.js','图鉴.js'])vm.runInContext(read(f),web);
 assert.equal(vm.runInContext('current.code',web),'BH02');
 assert.equal(vm.runInContext('guideLink("图册说明.md")',web),'https://github.com/longjingGT/hd2-outpost-atlas/blob/main/图册说明.md');
-assert.equal(webElements.map.src,'底图/BH02.webp?v=gun-1');
+assert.equal(webElements.map.src,'底图/BH02.webp?v=gun-2');
+assert.equal(run("L.phalanx[0]"),'#E2D199');
+const guns=context.window.AtlasGuns;
+assert.equal(run("rows.flatMap(r=>r.points).filter(p=>GunRules.rate(p)==='50%').length"),18);
+assert.equal(run("rows.flatMap(r=>r.points).filter(p=>GunRules.rate(p)==='100%').length"),28);
+for(const [code,expected] of Object.entries({BF00:64,BF01:16,BF02:32,BF03:4})){
+ const sets=new Set();
+ for(let seed=0;seed<2048;seed++){
+  const off=guns.absent(code,seed);
+  if(code==='BF03')assert.notEqual(off.has('11'),off.has('12'));
+  if(code==='BF01')assert(!off.has('09'));
+  for(const n of off)assert(fs.existsSync(path.join(base,'设施',code+'-隐去'+n+'.webp')));
+  sets.add([...off].join(','))
+ }
+ assert.equal(sets.size,expected)
+}
+assert.equal([...guns.absent('BF02',0)].join(','),'20,22');
+assert.equal([...guns.manual('BF03',new Set(),'12',true)].join(','),'11');
+assert.equal([...guns.manual('BF03',new Set(),'12',false)].join(','),'12');
 vm.runInContext('viewer.close()',web);
 for(const [n,m] of Object.entries({'终结族':55,'机器人':59,'光能族':35,'附录':136,'全部':285})){run('nav("'+n+'")');assert.equal(run('matches.length'),m)}
 for(let [key,total] of [['cover',63],['ship',26],['boomer',18],['bile_titan',6]]){
@@ -56,7 +74,7 @@ for(let r of data){
 }
 assert.equal(pt,6188);assert.equal(bugs,665);assert.equal(floor,3)
 run('openMap("IM06")');let a=run('current.code');elements.next.onclick();elements.prev.onclick();assert.equal(run('current.code'),a)
-for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26],['加农炮台',10],['摧毁虫卵',21]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
+for(let [x,n] of [['IM06',1],['BH08',1],['L02',1],['S18',1],['穿梭舰',26],['飞碟',26],['加农炮台',10],['虫网',163],['摧毁虫卵',21]]){elements.query.oninput({target:{value:x}});assert.equal(run('matches.length'),n,x)}
 // 逐页核对原版缩略标志、主图号牌、图例和不同视窗的引线与遮挡。
 const icons=read('图标.css'),style=read('图册.css'),markup=read('index.html');
 assert.equal((icons.match(/data:image\/png;base64,/g)||[]).length,22);

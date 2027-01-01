@@ -44,7 +44,7 @@ function cancel(){
  clearTimeout(timer);timer=0;clock++;summary=null;texture=''
 }
 function stop(){
- enabled=false;token++;handle.hide();cancel();press=null;drag=null;ctx=null;last=null;
+ $('gunLayer').replaceChildren();enabled=false;token++;handle.hide();cancel();press=null;drag=null;ctx=null;last=null;
  viewer.classList.remove('sim-on');map.hidden=dock.hidden=bar.hidden=true;
  toggle.setAttribute('aria-pressed','false');toggle.innerHTML=icon+' 拆毁模拟';map.innerHTML='';
  if(current&&viewer.open){fit();updateTools()}
@@ -57,13 +57,17 @@ function open(){
 }
 async function change(){
  if(!enabled||!current)return;
- const row=current,seq=++token;handle.hide();cancel();ctx=null;last=null;map.innerHTML='';$('dsOddsLegend').hidden=true;choice=-1;stepAt=Infinity;drag=press=null;view='sample';
+ $('gunLayer').replaceChildren();const row=current,seq=++token;handle.hide();cancel();ctx=null;last=null;map.innerHTML='';$('dsOddsLegend').hidden=true;choice=-1;stepAt=Infinity;drag=press=null;view='sample';
  dock.innerHTML='<div class="ds-tip">正在读取本页高程与设施…</div>';
  bar.innerHTML='';fit();
  let data=null;
  try{data=await E.load(row.code)}catch(e){console.warn('本页降级为平面点位',e)}
  if(!enabled||seq!==token)return;
  ctx=E.prepare(row,data);templateTargets=ctx.targets;absent=new Set();
+ if(row.branchGuns){
+  if(o.randomGuns)drawTowers();
+  else{absent=window.AtlasGuns.manual(row.code,absent);refreshLayout()}
+ }
  const [x,y]=row.vp;
  o.kinds=scopeDefault();o.scopeOpen=false;
  const point=ctx.targets.filter(t=>E.included(t,o)).sort((a,b)=>Math.hypot(a.p.p[0]-x,a.p.p[1]-y)-Math.hypot(b.p.p[0]-x,b.p.p[1]-y))[0];
@@ -186,12 +190,37 @@ function fleetMarks(xy,x0,y0,w,h,labels,dots,path,circle,caption){
   }
  }
 }
+function refreshLayout(){
+ const Guns=window.AtlasGuns;
+ Guns.apply(ctx,templateTargets,absent);
+ Guns.paint(ctx.row.code,absent);
+ choice=-1
+}
+function drawTowers(seed){
+ if(seed===undefined){
+  // 保证「重抽」产生新的样本；相同的随机结果也允许出现。
+  seed=Math.floor(Math.random()*4294967296);
+  if(seed===o.gunSeed)seed=(seed+1)>>>0
+ }
+ o.gunSeed=seed>>>0;o.randomGuns=true;
+ absent=window.AtlasGuns.absent(ctx.row.code,o.gunSeed);
+ refreshLayout()
+}
 function branchPanel(){
  const choices=templateTargets.filter(t=>t.p.variant);
  if(!choices.length)return '';
- return '<details id="dsGuns" '+(o.gunsOpen?'open':'')+'><summary>本局候选炮位 <b>在场 '+(choices.length-absent.size)+' / '+choices.length+'</b></summary>'+
-  '<div class="ds-tip">按当前假定计算。取消的炮位不拦截来弹、不计拆毁。下方「统计类别」决定展示哪些目标。</div>'+
-  '<div class="ds-types">'+choices.map(({p})=>'<label class="ds-check"><input type="checkbox" data-present="'+p.tag+'" '+(absent.has(p.tag)?'':'checked')+'>'+p.tag+' '+p.name+'</label>').join('')+'</div></details>'
+ const c=ctx.row.code,gun=window.AtlasGuns;
+ const shown=ctx.targets.filter(t=>t.p.kind==='cannon').map(t=>t.p.tag).sort();
+ const random=!!o.randomGuns;
+ return '<div class="ds-guns"><div class="ds-line"><strong>本局炮位</strong><div class="ds-tabs small">'+
+  preset('手动指定','gunManual',!random)+preset('按概率生成','gunRandom',random)+'</div></div>'+
+  (random?'<div class="ds-line"><label class="ds-field"><span>炮位种子</span><input id="dsGunSeed" type="number" aria-label="炮位种子" min="0" max="4294967295" step="1" value="'+o.gunSeed+'"></label><button class="ds-alt" data-act="gunRoll">重抽炮位</button></div>':'')+
+  '<div class="ds-gun-rule">'+gun.notes[c]+'</div>'+
+  '<details id="dsGuns" '+(o.gunsOpen?'open':'')+'><summary>炮位明细 <b>加农炮 '+shown.length+' 座 · '+(shown.join(' / ')||'未出现')+'</b></summary>'+
+  '<div class="ds-types">'+templateTargets.filter(t=>t.p.variant||t.p.kind==='cannon').map(({p})=>{
+   const radio=gun.linked(c,p.tag),locked=!p.variant||random;
+   return '<label class="ds-check"><input '+(radio?'type="radio" name="dsPair"':'type="checkbox"')+' data-present="'+p.tag+'" '+(absent.has(p.tag)?'':'checked ')+(locked?'disabled':'')+'>'+p.tag+' '+p.name+'<span>'+gun.rate(p)+'</span></label>'
+  }).join('')+'</div></details></div>'
 }
 function scopeOptions(){
  if(!ctx.targets.length)return '';
@@ -270,7 +299,8 @@ function calculate(){
  $('dsPosition').textContent=(o.multi?'信标':'爆心')+'   X '+fmt(settings.x)+'   Y '+fmt(settings.y)+(o.terrain?'   Z '+fmt(last.z):'   平面')+' m';
  const warn=[];
  if(ctx.row.hatchery)warn.push('模板卵位 '+ctx.row.count.egg+' 枚。按单卵估算，不换算实际任务进度。');
- if(ctx.row.branchGuns)warn.push('炮位按下方在场设置估算，不代表每局必出。');
+ if(webMaps.has(ctx.row.code)&&o.multi)warn.push('虫网按可穿过处理，未模拟极浅角擦碰后的改向。');
+ if(ctx.row.branchGuns)warn.push('整轮使用同一组炮位。炮位生成率与在场后的拆毁率分开计算。');
  if(ctx.row.code==='IH09')warn.push('08 号凝视者与 04 号穿梭舰重叠。按两者在场估算，实际启用情况待确认。');
  $('dsShots').hidden=!o.multi;
  if(o.multi){
@@ -564,6 +594,11 @@ window.addEventListener('pointercancel',()=>{press=drag=null});
 function action(e){
  const btn=e.target.closest('[data-act]');if(!ctx||!btn)return;
  const a=btn.dataset.act,i=+btn.dataset.index;
+ if(a==='gunManual'||a==='gunRandom'||a==='gunRoll'){
+  if(a==='gunManual'){o.randomGuns=false;o.gunsOpen=true}
+  else if(a==='gunRoll'||!o.randomGuns)drawTowers();
+  uiAgain();return
+ }
  if(a==='eggs'){selectScope(['egg']);return}
  if(a==='producers'){selectScope(['producer']);return}
  if(a==='allKinds'){selectScope([...new Set(ctx.targets.map(E.category))]);return}
@@ -586,7 +621,7 @@ function action(e){
  }
  if(a==='reset'){
   choice=-1;view='sample';
-  absent.clear();ctx.targets=templateTargets;
+  o.randomGuns=false;absent=window.AtlasGuns.manual(ctx.row.code,new Set());refreshLayout();
   Object.assign(o,{midStrip:false,kinds:scopeDefault(),scopeOpen:false,gunsOpen:false,terrain:ctx.valid,model:true,obstacles:true,direct:true,shield:true,shieldHp:null,absolute:false,z:0,hp:100,surface:'floor',...S.settings(),...window.HD2Fleet.defaults(),city:false,startDelay:0,dt:1/60,heading:0,seed:42,rounds:128})
  }
  if(a==='copy'){custom={...single,id:'user',name:'自定义爆炸'};o.sync=custom.damage===custom.durable;single=custom}
@@ -598,7 +633,7 @@ function action(e){
  stepAt=Infinity;uiAgain()
 }
 dock.onclick=bar.onclick=action;
-dock.addEventListener('toggle',e=>{if(e.target.id==='dsScope'&&e.target.isConnected)o.scopeOpen=e.target.open},true);
+dock.addEventListener('toggle',e=>{if(!e.target.isConnected)return;if(e.target.id==='dsScope')o.scopeOpen=e.target.open;if(e.target.id==='dsGuns')o.gunsOpen=e.target.open},true);
 dock.oninput=e=>{
  const el=e.target,k=el.dataset.num;
  if(k){
@@ -631,11 +666,14 @@ dock.oninput=e=>{
 dock.onchange=e=>{
  const el=e.target,k=el.dataset.key,n=el.dataset.num;
  if(k==='aimMarks'){o.aimMarks=el.checked;stripInfo();return}
- if(el.dataset.present){
-  const tag=el.dataset.present;
-  el.checked?absent.delete(tag):absent.add(tag);
-  ctx.targets=templateTargets.filter(t=>!absent.has(t.p.tag));choice=-1;o.gunsOpen=true;
+ if(el.id==='dsGunSeed'){
+  if(el.value===''||!Number.isFinite(el.valueAsNumber)){el.value=o.gunSeed;return}
+  drawTowers(Math.round(clamp(el.valueAsNumber,0,4294967295)));
   uiAgain();return
+ }
+ if(el.dataset.present&&!o.randomGuns&&!el.disabled){
+  absent=window.AtlasGuns.manual(ctx.row.code,absent,el.dataset.present,el.checked);
+  refreshLayout();o.gunsOpen=true;uiAgain();return
  }
  if(el.dataset.kind){
   const keys=[...dock.querySelectorAll('#dsScope input:checked')].map(t=>t.dataset.kind);

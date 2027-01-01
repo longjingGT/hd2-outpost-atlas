@@ -6,7 +6,9 @@
 
 《绝地潜兵 2》的中文图鉴，支持在线浏览和离线使用。覆盖终结族、机器人和光能族，共 **285 张地图、6,188 个标记**。数据对应 PC 8.0.1 / Build 27243501。
 
-[摧毁虫卵 · 21 张任务图](https://longjinggt.github.io/hd2-outpost-atlas/?task=eggs)　·　[堡垒 BF02](https://longjinggt.github.io/hd2-outpost-atlas/#BF02)　·　[堡垒候选炮位](数据/堡垒候选炮位.csv)
+[摧毁虫卵 · 21 张任务图](https://longjinggt.github.io/hd2-outpost-atlas/?task=eggs)　·　[堡垒 BF02](https://longjinggt.github.io/hd2-outpost-atlas/#BF02)　·　[堡垒炮位生成率](数据/炮位生成概率.csv)　·　[虫网示例 P20](https://longjinggt.github.io/hd2-outpost-atlas/#P20)
+
+[打开 BF03 炮位模拟](https://longjinggt.github.io/hd2-outpost-atlas/?sim=1#BF03)，在「本局炮位」选择「按概率生成」。11 和 12 号必出其一，13 号另抽。图鉴显示生成率，模拟器按当前组合估算拆毁率。
 
 **[打开在线图鉴](https://longjinggt.github.io/hd2-outpost-atlas/)** · [下载完整图鉴（ZIP）](https://github.com/longjingGT/hd2-outpost-atlas/archive/refs/heads/main.zip) · [读图指南](图册说明.md) · [坐标表](数据/全部点位.csv) · [遭遇标记说明](数据/遭遇标记.md)
 

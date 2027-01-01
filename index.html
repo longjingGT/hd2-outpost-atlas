@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><meta name="referrer" content="no-referrer"><title>哨站图鉴 · 绝地潜兵 2</title>
-<link rel="stylesheet" href="图标.css"><link rel="stylesheet" href="图册.css?v=6"><link rel="stylesheet" href="拆毁.css?v=6"></head><body>
+<link rel="stylesheet" href="图标.css"><link rel="stylesheet" href="图册.css?v=7"><link rel="stylesheet" href="拆毁.css?v=7"></head><body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs id="cutSymbols"></defs><defs>
 
 <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" stroke-width="2" fill="none" stroke="currentColor"/><path d="m15 15 6 6" stroke="currentColor" stroke-width="2.4"/></symbol>
@@ -17,10 +17,10 @@
 <section id="types" hidden><h1>设施与标记</h1><p>选择一个条目，查看所有包含该标记的关卡。数量按原始布置统计。</p><div id="typeList"></div></section>
 <section id="guide" hidden><h1>读图指南</h1>
 <h2>拆毁模拟</h2><p>在任意图页顶部切换到「拆毁模拟」。点选地图放置爆心或信标，拖动准星调整。地图上的圈是水平投影，设施列表按三维接触估算。多弹战备可按发查看，也可查看多轮覆盖与逐设施的拆毁比例。<a href="模拟说明.md">查看模拟方法与局限</a></p>
-<h2>摧毁虫卵与堡垒炮位</h2><p>「摧毁虫卵」收录 21 张任务模板。金色卵位可单独开关，选右侧 E 编号可定位。模拟默认统计虫卵，可切换为出兵建筑。堡垒虚线标记为候选炮位，在模拟中可按实际情况逐座勾选。<a href="数据/摧毁虫卵模板.csv">虫卵模板表</a> · <a href="数据/堡垒候选炮位.csv">堡垒炮位表</a></p>
+<h2>摧毁虫卵与堡垒炮位</h2><p>「摧毁虫卵」收录 21 张任务模板。金色卵位可单独开关，选右侧 E 编号可定位。模拟默认统计虫卵，可切换为出兵建筑。堡垒炮位标注的是模板载入后的生成率。在模拟器中可手动指定或按概率生成，BF03 的 11、12 号始终二选一。<a href="数据/摧毁虫卵模板.csv">虫卵模板表</a> · <a href="数据/堡垒候选炮位.csv">堡垒炮位表</a></p>
 <h2>从布局找到设施</h2><p>先按阵营和规模筛选，或用编号和兵种查找。图号与分组编号可用于检索。普通哨站共 149 张，另有 136 张终结族特殊地点与外观对照，收在附录。</p>
 <p>主图上的两位编号与右侧图例对应。点击编号可选中该点，查看名称和坐标。尖端指向原始位置，有引线时以线端小点为准。小空心圈代表候选岗位，灰色斜线圈代表装饰或外壳。默认隐藏地雷和辅助标记。</p><p>追猎虫剪影取自参考图，其余剪影取自本版模型投影。虫洞显示代表单位，实际出兵请查“候选”。建筑和炮台显示设施本体。<a href="预览/剪影一览.png" target="_blank">查看剪影图例</a></p><p>水滴外缘、阵营徽记和规模标志取自游戏原版 HUD。设施索引中部分图形取自对应任务目标，用于分类。<a href="数据/游戏图标出处.csv">查看图标来源</a></p>
-<h2>地层、缩放与导出</h2><p>有盖图页可在半透明、隐藏、不透明间切换。透明度只影响上方表面。鼠标滚轮或双指缩放，拖动平移，双击恢复初始比例。按左右方向键翻页，Esc 返回，数字键 1、2、3 切换顶盖。右上角可打开简版 PNG 和当前无字底图。</p>
+<h2>地层、缩放与导出</h2><p>有盖图页可在半透明、隐藏、不透明间切换。虫网按 30% 不透明度显示，和岩顶单独处理。鼠标滚轮或双指缩放，拖动平移，双击恢复初始比例。按左右方向键翻页，Esc 返回，数字键 1、2、3 切换顶盖。右上角可打开简版 PNG 和当前无字底图。</p>
 <h2>模型与投影范围</h2><p>关闭「主图钉」可单看设施。开启「投影范围」后，彩色范围表示设施外缘，箭头表示构筑者门向，浅黄色内圈为洞体在模型零高度处的截孔。投影不代表命中或拆毁范围。模型是独立标注层，顶盖不遮住标注。<a href="预览/BH02-设施.png" target="_blank">构筑者示例</a>　<a href="预览/L02-设施.png" target="_blank">虫巢示例</a></p>
 <h2>遭遇标记</h2><p>这是部分增援请求可以选择的位置。M17 的 19、20 是槽号，普通拉烟不能用它们预测开洞位置。<a href="数据/遭遇标记.md" target="_blank">选点条件与依据</a></p>
 <h2>数据边界</h2><p>点位是关卡内局部米制坐标，+Y 向上。守军站位不代表一定有人。机枪位已计入机器人岗位总数。任务附录中的 task 标记另列，未推定为守军。候选兵种随任务标签和难度改变，指挥官配置在腐蚀标签下可切换为腐蚀喷涌虫。</p>
@@ -31,14 +31,14 @@
 <div class="vtop"><button id="back">‹　返回</button><strong id="detailTitle"></strong><code id="series"></code><div class="fill"></div><button id="simToggle" aria-pressed="false" aria-controls="simPanel">拆毁模拟</button><a id="png" target="_blank">简版 PNG ↗</a><a id="bare" target="_blank">底图 ↗</a><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button></div>
 <div class="vbody"><div class="mapwrap">
 <div class="tools"><div id="layers"></div><div id="simBar" hidden></div><div class="fill"></div><button id="hideall" aria-pressed="false">纯地形</button></div>
-<div id="viewport"><div id="stage"><img id="map" draggable="false" alt="关卡俯视底图"><div id="siteLayer" aria-hidden="true" hidden></div><div id="pins"></div><div id="simMap" hidden></div></div><div id="tooltip" hidden></div>
+<div id="viewport"><div id="stage"><img id="map" draggable="false" alt="关卡俯视底图"><div id="gunLayer" aria-hidden="true"></div><div id="siteLayer" aria-hidden="true" hidden></div><div id="pins"></div><div id="simMap" hidden></div></div><div id="tooltip" hidden></div>
 <div id="zoom"><button id="plus" aria-label="放大">＋</button><button id="fit">适应</button><button id="minus" aria-label="缩小">−</button></div>
 <div class="dir">↑ +Y</div><div id="scale"><div id="bar"></div><span id="meters"></span></div>
 </div>
 <div class="vfoot"><div id="roofs"></div><div class="fill"></div><span id="meterPos">局部坐标 · 米</span></div>
 </div><section id="simPanel" aria-label="拆毁模拟" hidden></section><div class="info"><div class="info-head"><div id="facts"></div><div id="infotabs" class="tabs"><button data-n="legend">图例</button><button data-n="list">点位</button><button data-n="mob">候选</button></div></div><div id="inspector"></div><div id="panel"></div></div></div>
 </div></dialog>
-<script src="索引数据.js?v=6"></script><script src="设施图层.js?v=6"></script><script src="图鉴.js?v=6"></script>
+<script src="索引数据.js?v=7"></script><script src="设施图层.js?v=6"></script><script src="炮位.js?v=7"></script><script src="图鉴.js?v=7"></script>
 <script src="blast.js"></script><script src="空中弹道.js"></script><script src="eagle_launch.js"></script><script src="vulture.js?v=3"></script><script src="strikes.js?v=3"></script><script src="targets.js?v=6"></script>
 <script src="舰炮末段.js"></script><script src="舰位.js?v=3"></script>
-<script src="拆毁计算.js?v=6"></script><script src="方向手柄.js"></script><script src="拆毁面板.js?v=6"></script></body></html>
+<script src="拆毁计算.js?v=7"></script><script src="方向手柄.js"></script><script src="拆毁面板.js?v=7"></script></body></html>
